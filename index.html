@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+  <meta charset="utf-8">
+  <title>Leo og Mattesauene</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Leo og Mattesauene">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <div id="problem">
+      <div id="problemText"></div>
+      <div id="problemHint"></div>
+    </div>
+    <div id="statsLeft">🧒 <b>Leo</b> &nbsp;·&nbsp; Oppgave <b id="qnum">1</b> av <span id="qtotal">12</span></div>
+    <div id="statsRight">⭐ <b id="score">0</b> &nbsp; <span id="muteHint">🔊 M</span></div>
+    <div id="answerBox" class="hidden"></div>
+    <div id="crosshair"></div>
+    <div id="toast"></div>
+    <div id="flash"></div>
+  </div>
+
+  <!-- Berøringsstyring (vises bare på iPad/nettbrett) -->
+  <div id="touch" class="hidden">
+    <div id="joyHint"></div>
+    <div id="joyBase"><div id="joyKnob"></div></div>
+    <div id="btnPause" class="tbtn">⏸</div>
+    <div id="btnMute" class="tbtn">🔊</div>
+    <div id="btnJump" class="tbtn">⬆</div>
+    <div id="btnFire" class="tbtn">SKYT</div>
+  </div>
+
+  <!-- Meny -->
+  <div id="menu" class="overlay">
+    <div class="card">
+      <div class="emojis">🐑 🍊 🎯</div>
+      <h1>Leo og Mattesauene</h1>
+      <p class="lead">Hjelp Leo å løse mattestykkene! Finn tallet som mangler (<b class="x">X</b>) og skyt riktig sau.</p>
+      <div class="howto">
+        <div><b>🐑 Vanlige stykker</b><br>Skyt sauen som har riktig tall over seg.</div>
+        <div><b>🍊 Delestykker</b><br>Skyt appelsinen(e) med riktig svar. Skyt så blinken <i>«Svaret er avgitt»</i>.</div>
+      </div>
+      <div class="keys touch-only">
+        <span>👈 <b>Venstre tommel:</b> gå rundt</span>
+        <span>👉 <b>Dra på høyre side:</b> se deg rundt</span>
+        <span>☝️ <b>Trykk på en sau/appelsin:</b> skyt</span>
+        <span>🔴 <b>SKYT</b> = skyt rett frem · ⬆ = hopp</span>
+      </div>
+      <div class="keys kbd-only">
+        <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> gå</span>
+        <span>🖱️ sikt</span>
+        <span><kbd>Klikk</kbd> skyt</span>
+        <span><kbd>Mellomrom</kbd> hopp</span>
+        <span><kbd>M</kbd> lyd av/på</span>
+        <span><kbd>Esc</kbd> pause</span>
+      </div>
+      <button id="startBtn" class="big">Start spillet!</button>
+      <p class="small" id="bestLine"></p>
+      <p class="small kbd-only">Tips: Spill i fullskjerm (F11) på PC med mus og tastatur.</p>
+      <p class="small touch-only">Tips: Hold iPaden på tvers. For fullskjerm: trykk Del-knappen → «Legg til på Hjem-skjerm».</p>
+    </div>
+  </div>
+
+  <!-- Pause -->
+  <div id="pause" class="overlay hidden">
+    <div class="card">
+      <h2>Pause</h2>
+      <p id="pauseMsg" class="lead">Klikk for å fortsette.</p>
+      <button id="resumeBtn" class="big">Fortsett</button>
+    </div>
+  </div>
+
+  <!-- Ferdig -->
+  <div id="finish" class="overlay hidden">
+    <div class="card">
+      <div class="emojis" id="stars">⭐⭐⭐</div>
+      <h2>Bra jobba, Leo!</h2>
+      <p class="lead" id="finishText"></p>
+      <div id="finishStats"></div>
+      <button id="againBtn" class="big">Spill igjen</button>
+    </div>
+  </div>
+
+  <!-- Feilmelding -->
+  <div id="loaderror" class="overlay hidden">
+    <div class="card">
+      <h2>Oi sann!</h2>
+      <p class="lead" id="loaderrorText">Kunne ikke laste 3D-biblioteket. Sjekk at du er koblet til internett og last siden på nytt.</p>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>if (typeof THREE === 'undefined') { document.write('<script src="lib/three.min.js"><\/script>'); }</script>
+  <script src="js/math.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
