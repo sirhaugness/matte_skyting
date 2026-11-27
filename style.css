@@ -12,6 +12,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #bfe3ff;
 #problemText { font-size: clamp(34px, 6.5vw, 72px); font-weight: 900; color: #fff; letter-spacing: 2px; white-space: nowrap; }
 #problemText .x { color: #ffd23f; display: inline-block; animation: pulse 1s ease-in-out infinite; }
 #problemHint { font-size: clamp(13px, 1.7vw, 19px); color: #cfe2ff; margin-top: 2px; }
+#problemText .count { color: #4db3ff; display: inline-block; text-shadow: 0 0 14px rgba(77,179,255,0.9); animation: countpop 0.3s ease-out; }
+@keyframes countpop { 0% { transform: scale(1.6); } 100% { transform: scale(1); } }
 @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.18); } }
 
 #statsLeft, #statsRight { position: absolute; top: 14px; background: rgba(20, 36, 78, 0.72); color: #fff;

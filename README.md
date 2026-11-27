@@ -18,7 +18,7 @@ Alternativt kan hele mappen legges på en vanlig nettside-vert (Netlify, GitHub 
 
 ## Slik spilles det (PC)
 - **Vanlige stykker** (`7 × X = 42`): skyt sauen med riktig tall over seg.
-- **Delestykker** (`12 ÷ 4 = X`, evt. `13 ÷ 4 = X rest Y`): skyt appelsinen(e) med riktig svar (skyt igjen for å angre), så blinken «Svaret er avgitt».
+- **Delestykker** (`6 ÷ 3 = X`): Leo kommer til en skytebane med f.eks. 6 appelsiner på rad, uten tall. Skyt så mange appelsiner som svaret er (2). De skutte blir blå, og et blått tall dukker opp i stedet for X så man ser regnestykket med antallet man har skutt. Skyt igjen på en appelsin for å angre. Skyt til slutt blinken «Svaret er avgitt».
 - 12 oppgaver per runde, vanskeligheten øker. Stjerner etter antall feil.
 - Styring: WASD gå, mus sikt, klikk skyt, mellomrom hopp, M lyd av/på, Esc/P pause.
   Hvis musen ikke kan låses: piltaster sikter, F skyter.

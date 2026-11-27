@@ -18,7 +18,9 @@
   const PLAYER_R = 0.45;
   const TOTAL = MathGen.ROUND_LENGTH;
   const SPAWN = { x: 0, z: ARENA - 4 };
-  const TARGET = { x: 0, y: 2.7, z: -ARENA + 3, r: 1.9 };
+  const TARGET = { x: 0, y: 5.5, z: -3.5, r: 1.9 };   // blinken henger over appelsinene på skytebanen
+  // Skytebane for delestykker
+  const RANGE = { playerZ: 12.6, counterZ: 11.3, tierZ0: 3, tierDZ: 1.7, tierH0: 0.8, tierDH: 0.6, spacing: 1.35, perRow: 10 };
   // Nettbrett/telefon: litt lettere grafikk
   const COARSE = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
 
@@ -116,6 +118,10 @@
   /* Verden                                                              */
   /* ------------------------------------------------------------------ */
   const obstacles = [];   // {x,z,r,h} – sylindere man ikke kan gå gjennom / skyte gjennom
+  const arenaProps = new THREE.Group();   // trær, steiner og høyballer inne på brettet (skjules på skytebanen)
+  scene.add(arenaProps);
+  let rangeMode = false;
+  function solids() { return rangeMode ? [] : obstacles; }
 
   function buildGround() {
     const tex = canvasTex(256, 256, function (ctx, w, h) {
@@ -240,8 +246,7 @@
       });
       g.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
       g.position.set(x, 0, z); g.scale.setScalar(s); g.rotation.y = wr(0, 6);
-      scene.add(g);
-      if (solid) obstacles.push({ x: x, z: z, r: 0.95 * s, h: 5.5 * s });
+      if (solid) { arenaProps.add(g); obstacles.push({ x: x, z: z, r: 0.95 * s, h: 5.5 * s }); } else scene.add(g);
     }
 
     for (let i = 0; i < 9; i++) { const p = placeFreely(1, 3.5); if (p) addTree(p.x, p.z, wr(0.9, 1.3), true); }
@@ -261,7 +266,7 @@
       rock.scale.set(1.2 * s, 0.8 * s, s);
       rock.position.set(p.x, 0.5 * s, p.z); rock.rotation.set(wr(0, 3), wr(0, 6), wr(0, 3));
       rock.castShadow = true; rock.receiveShadow = true;
-      scene.add(rock);
+      arenaProps.add(rock);
       obstacles.push({ x: p.x, z: p.z, r: 1.1 * s, h: 1.1 * s });
     }
 
@@ -274,7 +279,7 @@
       bale.rotation.z = Math.PI / 2; bale.rotation.y = wr(0, 3);
       bale.position.set(p.x, 0.95, p.z);
       bale.castShadow = true; bale.receiveShadow = true;
-      scene.add(bale);
+      arenaProps.add(bale);
       obstacles.push({ x: p.x, z: p.z, r: 1.15, h: 1.9 });
     }
   }
@@ -350,6 +355,48 @@
     targetGroup.visible = false;
     scene.add(targetGroup);
   })();
+
+  /* ---------------- Skytebane (vises bare i delestykker) ---------------- */
+  const rangeGroup = new THREE.Group();
+  const rangeTiers = [];
+  (function buildRange() {
+    const wood = new THREE.MeshLambertMaterial({ color: 0xb9884f });
+    const woodLight = new THREE.MeshLambertMaterial({ color: 0xdcb67d });
+    const white = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const add = function (mesh, x, y, z, parent) {
+      mesh.position.set(x, y, z); mesh.castShadow = true; mesh.receiveShadow = true; (parent || rangeGroup).add(mesh); return mesh;
+    };
+    // Trapper med hyller (en per rad appelsiner)
+    for (let i = 0; i < 3; i++) {
+      const h = RANGE.tierH0 + i * RANGE.tierDH;
+      const tier = new THREE.Group();
+      tier.position.z = RANGE.tierZ0 - i * RANGE.tierDZ;
+      add(new THREE.Mesh(new THREE.BoxGeometry(15.2, h, 1.5), wood), 0, h / 2, 0, tier);
+      add(new THREE.Mesh(new THREE.BoxGeometry(15.5, 0.07, 1.65), woodLight), 0, h + 0.035, 0, tier);
+      rangeGroup.add(tier);
+      rangeTiers.push(tier);
+    }
+    // Skuddbenk der Leo står
+    add(new THREE.Mesh(new THREE.BoxGeometry(16, 0.95, 0.5), wood), 0, 0.475, RANGE.counterZ);
+    add(new THREE.Mesh(new THREE.BoxGeometry(16.5, 0.08, 0.95), woodLight), 0, 0.99, RANGE.counterZ);
+    [-7.6, 7.6].forEach(function (x) { add(new THREE.Mesh(new THREE.BoxGeometry(0.3, 2.2, 0.3), wood), x, 1.1, RANGE.counterZ); });
+    // Banelinjer
+    [-7.6, 7.6].forEach(function (x) {
+      const line = new THREE.Mesh(new THREE.PlaneGeometry(0.15, RANGE.counterZ - RANGE.tierZ0), white);
+      line.rotation.x = -Math.PI / 2; line.position.set(x, 0.03, (RANGE.counterZ + RANGE.tierZ0) / 2);
+      rangeGroup.add(line);
+    });
+    rangeGroup.visible = false;
+    scene.add(rangeGroup);
+  })();
+
+  function setRangeMode(on, rows) {
+    rangeMode = on;
+    arenaProps.visible = !on;
+    rangeGroup.visible = on;
+    if (on) rangeTiers.forEach(function (t, i) { t.visible = i < (rows || 3); });
+  }
+
 
   /* ------------------------------------------------------------------ */
   /* Tallbobler                                                          */
@@ -449,6 +496,13 @@
       ctx.beginPath(); ctx.arc(Math.random() * w, Math.random() * h, 1 + Math.random() * 1.6, 0, 7); ctx.fill();
     }
   });
+  const orangeShotTex = canvasTex(128, 128, function (ctx, w, h) {
+    ctx.fillStyle = '#3d9bff'; ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 500; i++) {
+      ctx.fillStyle = Math.random() < 0.5 ? 'rgba(20,80,200,0.4)' : 'rgba(170,215,255,0.45)';
+      ctx.beginPath(); ctx.arc(Math.random() * w, Math.random() * h, 1 + Math.random() * 1.6, 0, 7); ctx.fill();
+    }
+  });
   const orangeGeo = {
     fruit: new THREE.SphereGeometry(0.48, 20, 16),
     leaf: new THREE.SphereGeometry(0.16, 8, 6),
@@ -458,6 +512,7 @@
   };
   const orangeMat = {
     fruit: new THREE.MeshPhongMaterial({ map: orangeTex, shininess: 30 }),
+    fruitShot: new THREE.MeshPhongMaterial({ map: orangeShotTex, shininess: 60 }),
     leaf: new THREE.MeshLambertMaterial({ color: 0x3fae3a }),
     stump: new THREE.MeshLambertMaterial({ color: 0x7a5230 }),
     stumpTop: new THREE.MeshLambertMaterial({ color: 0xd1a56e }),
@@ -470,9 +525,9 @@
     const leaf = new THREE.Mesh(orangeGeo.leaf, orangeMat.leaf);
     leaf.scale.set(1.8, 0.35, 1); leaf.position.set(0.1, 0.5, 0); leaf.rotation.z = 0.3; g.add(leaf);
     const leaf2 = leaf.clone(); leaf2.position.set(-0.1, 0.5, 0.05); leaf2.rotation.z = -0.3; g.add(leaf2);
-    const ring = new THREE.Mesh(orangeGeo.ring, orangeMat.ring); ring.visible = false; g.add(ring);
     g.traverse(function (o) { if (o.isMesh) o.castShadow = true; });
-    return { model: g, ring: ring };
+    g.scale.setScalar(0.85);
+    return { model: g, fruit: fruit };
   }
 
   /* ------------------------------------------------------------------ */
@@ -483,8 +538,7 @@
   function addEntity(e) { entities.push(e); scene.add(e.group); }
   function disposeEntity(e) {
     scene.remove(e.group);
-    e.bubble.tex.dispose();
-    e.bubble.sprite.material.dispose();
+    if (e.bubble) { e.bubble.tex.dispose(); e.bubble.sprite.material.dispose(); }
   }
   function clearEntities() { entities.forEach(disposeEntity); entities = []; }
 
@@ -524,26 +578,33 @@
     return e;
   }
 
-  function spawnOrange(value, correct) {
-    const spot = findSpot(4.5, 4.5);
-    const parts = buildOrangeModel();
-    const group = new THREE.Group();
-    const stump = new THREE.Mesh(orangeGeo.stump, orangeMat.stump); stump.position.y = 0.475; stump.castShadow = true; stump.receiveShadow = true;
-    const top = new THREE.Mesh(orangeGeo.stumpTop, orangeMat.stumpTop); top.position.y = 0.96;
-    group.add(stump); group.add(top);
-    parts.model.position.y = 1.55;
-    group.add(parts.model);
-    const bubble = makeBubble(value);
-    bubble.sprite.position.y = 2.75;
-    group.add(bubble.sprite);
-    group.position.set(spot.x, 0, spot.z);
-    const e = {
-      type: 'orange', value: value, correct: correct, group: group, model: parts.model, ring: parts.ring,
-      bubble: bubble, state: 'idle', t: 0, spawnT: -Math.random() * 0.3, phase: Math.random() * 6,
-      selected: false, shakeT: 0, leaveT: 0, scale: 0
-    };
-    addEntity(e);
-    return e;
+  // Appelsiner står på hyllene i rader. Ingen tall – man skyter riktig antall.
+  function spawnRangeOranges(n) {
+    const rows = Math.ceil(n / RANGE.perRow);
+    const base = Math.floor(n / rows), extra = n % rows;
+    for (let r = 0; r < rows; r++) {
+      const count = base + (r < extra ? 1 : 0);
+      const topY = RANGE.tierH0 + r * RANGE.tierDH + 0.07;
+      const z = RANGE.tierZ0 - r * RANGE.tierDZ;
+      for (let c = 0; c < count; c++) {
+        const x = (c - (count - 1) / 2) * RANGE.spacing;
+        const parts = buildOrangeModel();
+        const group = new THREE.Group();
+        parts.model.position.y = 0.42;
+        group.add(parts.model);
+        group.position.set(x, topY, z);
+        addEntity({
+          type: 'orange', value: 1, correct: false, group: group, model: parts.model, fruit: parts.fruit,
+          bubble: null, state: 'idle', t: 0, spawnT: -Math.random() * 0.5, phase: Math.random() * 6,
+          selected: false, shakeT: 0, leaveT: 0, scale: 0
+        });
+      }
+    }
+    return rows;
+  }
+  function setOrangeSelected(e, on) {
+    e.selected = on;
+    e.fruit.material = on ? orangeMat.fruitShot : orangeMat.fruit;
   }
 
   function wanderTarget(e) {
@@ -641,18 +702,15 @@
     e.group.scale.setScalar(Math.max(0.001, sc));
     e.scale = sc;
 
-    const baseY = 1.55 + Math.sin(e.t * 2 + e.phase) * 0.08;
-    m.rotation.y += dt * (e.selected ? 3.5 : 0.8);
+    const baseY = 0.42;
+    m.rotation.y += dt * (e.selected ? 3.5 : 0.35);
+    const target = e.selected ? 0.85 * 1.18 : 0.85;
+    m.scale.setScalar(m.scale.x + (target - m.scale.x) * Math.min(1, 10 * dt));
     m.position.y = baseY;
-    const target = e.selected ? 1.18 : 1;
-    const s = m.scale.x + (target - m.scale.x) * Math.min(1, 10 * dt);
-    m.scale.setScalar(s);
-    e.ring.visible = e.selected;
-    if (e.selected) { e.ring.rotation.x = e.t * 2; e.ring.rotation.y = e.t * 1.3; }
 
     if (e.shakeT > 0) {
       e.shakeT -= dt;
-      m.position.x = Math.sin(e.t * 50) * 0.12 * clamp(e.shakeT * 2, 0, 1);
+      m.position.x = Math.sin(e.t * 50) * 0.1 * clamp(e.shakeT * 2, 0, 1);
     } else m.position.x = 0;
 
     if (e.state === 'celebrate') {
@@ -679,6 +737,7 @@
     for (let i = 0; i < entities.length; i++) {
       const e = entities[i];
       if (e.type === 'sheep') updateSheep(e, dt); else updateOrange(e, dt);
+      if (!e.bubble) continue;
       // Bobla skal være lett å lese på avstand
       const dist = Math.hypot(e.group.position.x - camera.position.x, e.group.position.z - camera.position.z);
       const bs = clamp(1.5 + dist * 0.075, 1.6, 3.6);
@@ -835,11 +894,13 @@
     player.x = clamp(player.x, -lim, lim);
     player.z = clamp(player.z, -lim, lim);
     const pp = { x: player.x, z: player.z };
-    for (let i = 0; i < obstacles.length; i++) {
-      const o = obstacles[i];
+    const sol = solids();
+    for (let i = 0; i < sol.length; i++) {
+      const o = sol[i];
       if (player.y < o.h - 0.3 || o.h < 2.5) pushOut(pp, o, PLAYER_R);
     }
     player.x = pp.x; player.z = pp.z;
+    if (rangeMode) player.z = Math.max(player.z, RANGE.counterZ + 0.8);   // bak skuddbenken
     moveAmount = Math.min(1, Math.hypot(player.vx, player.vz) / speed) * (player.y <= 0.001 ? 1 : 0);
   }
 
@@ -890,11 +951,13 @@
   function hitEntity(e, o, d) {
     const p = e.group.position;
     let best = null;
-    const bubbleY = e.type === 'sheep' ? 2.35 : 2.75;
-    const br = Math.max(0.55, e.bubble.sprite.scale.x * e.group.scale.x * 0.3);
-    const spheres = e.type === 'sheep'
-      ? [[p.x, 1.0, p.z, 1.2], [p.x, bubbleY, p.z, br]]
-      : [[p.x, e.model.position.y + 0.05, p.z, 0.85], [p.x, bubbleY, p.z, br]];
+    let spheres;
+    if (e.type === 'sheep') {
+      const br = Math.max(0.55, e.bubble.sprite.scale.x * e.group.scale.x * 0.3);
+      spheres = [[p.x, 1.0, p.z, 1.2], [p.x, 2.35, p.z, br]];
+    } else {
+      spheres = [[p.x, p.y + e.model.position.y, p.z, 0.62]];   // appelsin (litt raus treffflate)
+    }
     for (let i = 0; i < spheres.length; i++) {
       const s = spheres[i];
       const t = raySphere(o, d, s[0], s[1], s[2], s[3]);
@@ -931,8 +994,9 @@
     let best = { t: 90, kind: 'none', e: null };
 
     if (_d.y < -1e-4) { const t = -_o.y / _d.y; if (t > 0 && t < best.t) best = { t: t, kind: 'ground', e: null }; }
-    for (let i = 0; i < obstacles.length; i++) {
-      const t = rayCylinder(_o, _d, obstacles[i]);
+    const sol = solids();
+    for (let i = 0; i < sol.length; i++) {
+      const t = rayCylinder(_o, _d, sol[i]);
       if (t !== null && t < best.t) best = { t: t, kind: 'obstacle', e: null };
     }
     if (state === 'playing') {
@@ -995,12 +1059,18 @@
     f.className = ''; void f.offsetWidth; f.className = color;
   }
 
+  function shotCount() {
+    return entities.filter(function (e) { return e.type === 'orange' && e.selected && e.state === 'idle'; }).length;
+  }
+
   function renderProblem() {
-    const html = task.text
-      .replace('X', '<span class="x">X</span>')
-      .replace(' Y', ' <span class="x">Y</span>');
-    $('problemText').innerHTML = html;
-    $('problemHint').textContent = task.hint;
+    // I delestykker byttes X med et farget tall: antall appelsiner Leo har skutt så langt
+    let xHtml = '<span class="x">X</span>';
+    if (task.kind === 'orange') {
+      const c = shotCount();
+      if (c > 0) xHtml = '<span class="count">' + c + '</span>';
+    }
+    $('problemText').innerHTML = task.text.replace('X', xHtml);
     $('qnum').textContent = String(taskIdx + 1);
     $('score').textContent = String(score);
   }
@@ -1009,10 +1079,10 @@
     const box = $('answerBox');
     if (!task || task.kind !== 'orange') { box.classList.add('hidden'); return; }
     box.classList.remove('hidden');
-    const sel = entities.filter(function (e) { return e.type === 'orange' && e.selected && e.state === 'idle'; });
-    box.textContent = sel.length === 0
-      ? '🍊 Skyt appelsinene med riktig svar, og så blinken!'
-      : '🍊 Ditt svar: ' + sel.map(function (e) { return e.value; }).join(' og ') + '  →  skyt blinken!';
+    const c = shotCount();
+    box.textContent = c === 0
+      ? '🍊 Skyt appelsiner – så mange som svaret er!'
+      : '🍊 Du har skutt ' + c + (c === 1 ? ' appelsin' : ' appelsiner') + '  →  skyt blinken «Svaret er avgitt»!';
   }
 
   function loadTask(i) {
@@ -1021,22 +1091,33 @@
     task = tasks[i];
     taskMistakes = 0;
     state = 'playing';
-    renderProblem();
+    $('problemHint').textContent = task.hint;
     if (task.kind === 'sheep') {
+      if (rangeMode) {   // tilbake fra skytebanen til beitet
+        player.x = SPAWN.x; player.z = SPAWN.z; player.yaw = 0; player.pitch = 0; player.vx = player.vz = 0;
+      }
+      setRangeMode(false);
       targetGroup.visible = false;
       task.options.forEach(function (v) { spawnSheep(v, task.answers.indexOf(v) !== -1); });
     } else {
+      player.x = 0; player.z = RANGE.playerZ; player.yaw = 0; player.pitch = 0.1; player.vx = player.vz = 0; player.y = 0;
+      setRangeMode(true, Math.ceil(task.n / RANGE.perRow));
       targetGroup.visible = true;
-      task.options.forEach(function (v) { spawnOrange(v, task.answers.indexOf(v) !== -1); });
-      toast(task.type === 'divRest' ? '🍊 Delestykke med rest!' : '🍊 Delestykke! Finn appelsinene!', 'info', 2400);
+      spawnRangeOranges(task.n);
+      toast('🍊 Skytebane! ' + task.n + ' ÷ ' + task.d, 'info', 2600);
     }
+    renderProblem();
     updateAnswerBox();
   }
 
   function showHints() {
-    entities.forEach(function (e) {
-      if (e.correct && e.state === 'idle' && !e.selected) setBubbleStyle(e.bubble, 'hint');
-    });
+    if (task.kind === 'sheep') {
+      entities.forEach(function (e) {
+        if (e.correct && e.state === 'idle') setBubbleStyle(e.bubble, 'hint');
+      });
+    } else {
+      $('problemHint').textContent = 'Tips: ' + task.d + ' × ? = ' + task.n;
+    }
   }
 
   function recordMistake() {
@@ -1060,9 +1141,9 @@
     entities.forEach(function (e) {
       if (entitiesHit.indexOf(e) !== -1) {
         e.state = 'celebrate'; e.celT = 0; e.vy = 4.5;
-        setBubbleStyle(e.bubble, 'correct');
-        const pos = e.group.position.clone(); pos.y = 1.4;
-        burst(pos, CONFETTI, 26, 4.2, 6);
+        if (e.bubble) setBubbleStyle(e.bubble, 'correct');
+        const pos = e.group.position.clone(); pos.y += 1.0;
+        burst(pos, CONFETTI, e.type === 'sheep' ? 26 : 5, 4.2, 6);
       } else if (e.state === 'idle') {
         e.state = 'leaving'; e.leaveT = 0;
       }
@@ -1084,13 +1165,13 @@
     burst(pos, [0xffffff, 0xf2efe6], 8, 2.4, 3.5);
   }
 
+  // Skyt en appelsin: den skifter farge (og tallet i regnestykket teller opp). Skyt igjen for å angre.
   function onOrangeHit(e) {
-    e.selected = !e.selected;
-    setBubbleStyle(e.bubble, e.selected ? 'selected' : (e.bubble.style === 'hint' ? 'hint' : 'normal'));
-    if (!e.selected && e.correct && taskMistakes >= 2) setBubbleStyle(e.bubble, 'hint');
+    setOrangeSelected(e, !e.selected);
     if (e.selected) Sfx.select(); else Sfx.deselect();
-    const pos = e.group.position.clone(); pos.y = 1.6;
-    burst(pos, [0xff9a1a, 0xffc15a, 0xffffff], 8, 2.2, 3);
+    const pos = e.group.position.clone(); pos.y += 0.5;
+    burst(pos, e.selected ? [0x3d9bff, 0xaed6ff, 0xffffff] : [0xff9a1a, 0xffc15a, 0xffffff], 8, 2.2, 3);
+    renderProblem();
     updateAnswerBox();
   }
 
@@ -1100,20 +1181,16 @@
     targetPulse = 1;
     const sel = entities.filter(function (e) { return e.type === 'orange' && e.selected && e.state === 'idle'; });
     if (sel.length === 0) {
-      toast('Skyt først appelsinene med riktig svar!', 'info', 1800);
+      toast('Skyt først noen appelsiner!', 'info', 1800);
       return;
     }
-    const ok = MathGen.check(task, sel.map(function (e) { return e.value; }));
-    if (ok) {
+    if (MathGen.check(task, [sel.length])) {
       solved(sel);
     } else {
       recordMistake();
-      toast(task.type === 'divRest' ? 'Ikke helt! Husk både svaret og resten.' : 'Ikke helt riktig – prøv igjen!', 'bad', 2000);
-      sel.forEach(function (e) {
-        e.selected = false; e.shakeT = 0.6;
-        setBubbleStyle(e.bubble, 'normal');
-      });
-      if (taskMistakes >= 2) showHints();
+      toast('Ikke helt riktig – prøv igjen!', 'bad', 2000);
+      sel.forEach(function (e) { setOrangeSelected(e, false); e.shakeT = 0.6; });
+      renderProblem();
       updateAnswerBox();
     }
   }
@@ -1145,6 +1222,7 @@
 
   function finish() {
     state = 'finished';
+    setRangeMode(false);
     targetGroup.visible = false;
     clearEntities();
     if (document.pointerLockElement) document.exitPointerLock();
@@ -1204,7 +1282,7 @@
       $('pauseMsg').textContent = 'Vent et lite øyeblikk og klikk igjen.';
     }
   });
-  window.addEventListener('blur', function () { if (fallbackMode) pauseGame(); });
+  window.addEventListener('blur', function () { if (touchMode) pauseGame(); });
 
   function onResumeClick() {
     if (fallbackMode) resumeGame(); else requestLock();
@@ -1365,7 +1443,7 @@
   // Ikke la iPad zoome/rulle siden
   document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
   document.addEventListener('touchmove', function (e) { if (state !== 'menu' && state !== 'finished' && state !== 'paused') e.preventDefault(); }, { passive: false });
-  document.addEventListener('visibilitychange', function () { if (document.hidden && fallbackMode) pauseGame(); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden && fallbackMode && !window.__noAutoPause) pauseGame(); });
 
   if (COARSE) enableTouchMode();
   window.addEventListener('touchstart', enableTouchMode, { passive: true, capture: true });

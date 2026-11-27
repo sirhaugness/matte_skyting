@@ -7,7 +7,7 @@
 
   const ROUND_LENGTH = 12;
   // Rekkefølgen på oppgavetypene i en runde. "mix" blir en tilfeldig vanlig type.
-  const SCHEDULE = ['add', 'mul', 'sub', 'div', 'mul', 'add', 'divRest', 'sub', 'mul', 'div', 'divRest', 'mix'];
+  const SCHEDULE = ['add', 'mul', 'sub', 'div', 'mul', 'add', 'div', 'sub', 'mul', 'div', 'div', 'mix'];
 
   const MUL = '×', SUB = '−', DIV = '÷';
 
@@ -58,33 +58,23 @@
     return { text, answers: [f2], extra: [f1 + f2, p - f1], hint: 'Skyt sauen med riktig tall over seg!' };
   }
 
+  // Delestykker: n appelsiner på skytebanen deles på d. Svaret er antall appelsiner man skal skyte.
   function genDiv(L) {
-    const d = pick(TABLES[L]);
-    const q = rnd(2, 10);
-    const n = d * q;
-    return {
-      text: `${n} ${DIV} ${d} = X`,
-      answers: [q],
-      extra: [d, n - d],
-      hint: 'Skyt appelsinen med riktig svar – og så blinken «Svaret er avgitt»!'
-    };
-  }
-
-  function genDivRest(L) {
-    const dRange = L === 2 ? [3, 9] : [3, 6];
-    const qMax = L === 2 ? 9 : 6;
-    let d, q, r;
+    const maxN = [12, 20, 30][L];
+    const divisors = [[2, 3, 4, 5], [2, 3, 4, 5, 6], [2, 3, 4, 5, 6, 7, 8, 9, 10]][L];
+    let d, q, n, guard = 0;
     do {
-      d = rnd(dRange[0], dRange[1]);
-      q = rnd(2, qMax);
-      r = rnd(1, d - 1);
-    } while (q === r); // svar og rest skal ikke være like tall
-    const n = d * q + r;
+      d = pick(divisors);
+      q = rnd(2, 10);
+      n = d * q;
+    } while (n > maxN && guard++ < 200);
+    if (n > maxN) { d = 2; q = 3; n = 6; }
     return {
-      text: `${n} ${DIV} ${d} = X rest Y`,
-      answers: [q, r],
-      extra: [d, q + 1],
-      hint: 'Dette stykket går ikke opp! Skyt både svaret og resten – og så blinken!'
+      text: n + ' ' + DIV + ' ' + d + ' = X',
+      answers: [q],
+      n: n,
+      d: d,
+      hint: 'Del ' + n + ' appelsiner på ' + d + '. Skyt så mange appelsiner hver får, og så blinken «Svaret er avgitt»!'
     };
   }
 
@@ -111,16 +101,16 @@
     return out;
   }
 
-  const GENERATORS = { add: genAdd, sub: genSub, mul: genMul, div: genDiv, divRest: genDivRest };
+  const GENERATORS = { add: genAdd, sub: genSub, mul: genMul, div: genDiv };
 
   function makeTask(index, type) {
     if (type === 'mix') type = pick(['add', 'sub', 'mul', 'div']);
     const L = levelOf(index);
     const g = GENERATORS[type](L);
-    const isOrange = type === 'div' || type === 'divRest';
-    const total = isOrange ? 7 : 6;
+    const isOrange = type === 'div';
     const answers = g.answers.slice().sort(function (a, b) { return a - b; });
-    const distractors = makeDistractors(answers, total - answers.length, g.extra);
+    // Sauer: 1 riktig + 5 gale. Appelsiner: ingen alternativer – man skyter riktig antall.
+    const options = isOrange ? [] : shuffle(answers.concat(makeDistractors(answers, 5, g.extra)));
     return {
       index: index,
       level: L,
@@ -129,7 +119,9 @@
       text: g.text,
       hint: g.hint,
       answers: answers,
-      options: shuffle(answers.concat(distractors))
+      options: options,
+      n: g.n,
+      d: g.d
     };
   }
 
