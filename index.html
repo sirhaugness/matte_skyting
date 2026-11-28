@@ -8,6 +8,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Leo og Mattesauene">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%90%91%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -19,8 +20,14 @@
       <div id="problemText"></div>
       <div id="problemHint"></div>
     </div>
-    <div id="statsLeft">🧒 <b>Leo</b> &nbsp;·&nbsp; Oppgave <b id="qnum">1</b> av <span id="qtotal">12</span></div>
-    <div id="statsRight">⭐ <b id="score">0</b> &nbsp; <span id="muteHint">🔊 M</span></div>
+    <div id="statsLeft"><span id="typeLabel"></span> &nbsp;·&nbsp; Oppgave <b id="qnum">1</b> av <span id="qtotal">12</span></div>
+    <div id="timerChip">
+      <div class="trow"><span id="timerText">⏱ 0.0 s</span><span id="timerLimit">🎁 9 s</span></div>
+      <div id="timerBar"><i id="timerFill"></i><b id="timerMark"></b></div>
+      <div id="timerPts">+100 p</div>
+    </div>
+    <div id="statsRight">⭐ <b id="score">0</b> <span class="p">poeng</span> &nbsp; <span id="muteHint">🔊 M</span></div>
+    <div id="weaponChip"><span id="weaponIcon">🔫</span> <span id="weaponName">Ballblaster</span> <span class="keyhint">Q / E</span></div>
     <div id="answerBox" class="hidden"></div>
     <div id="crosshair"></div>
     <div id="toast"></div>
@@ -33,38 +40,43 @@
     <div id="joyBase"><div id="joyKnob"></div></div>
     <div id="btnPause" class="tbtn">⏸</div>
     <div id="btnMute" class="tbtn">🔊</div>
+    <div id="btnWeapon" class="tbtn">🔫</div>
     <div id="btnJump" class="tbtn">⬆</div>
     <div id="btnFire" class="tbtn">SKYT</div>
   </div>
 
-  <!-- Meny -->
-  <div id="menu" class="overlay">
-    <div class="card">
-      <div class="emojis">🐑 🍊 🎯</div>
-      <h1>Leo og Mattesauene</h1>
-      <p class="lead">Hjelp Leo å løse mattestykkene! Finn tallet som mangler (<b class="x">X</b>) og skyt riktig sau.</p>
-      <div class="howto">
-        <div><b>🐑 Vanlige stykker</b><br>Skyt sauen som har riktig tall over seg.</div>
-        <div><b>🍊 Delestykker</b><br>På skytebanen står appelsiner på rad. Skyt så mange som svaret er (de blir blå), og skyt så blinken <i>«Svaret er avgitt»</i>.</div>
+  <!-- Startside -->
+  <div id="menu" class="overlay hero">
+    <div class="floaters" aria-hidden="true">
+      <span style="--x:6%;--d:0s;--t:17s;--s:1.1">🐑</span>
+      <span style="--x:16%;--d:4s;--t:21s;--s:0.9">7 × 8</span>
+      <span style="--x:27%;--d:9s;--t:19s;--s:1.3">🍊</span>
+      <span style="--x:38%;--d:2s;--t:23s;--s:1">÷</span>
+      <span style="--x:50%;--d:11s;--t:18s;--s:1.2">🎯</span>
+      <span style="--x:61%;--d:6s;--t:22s;--s:0.9">24 + X</span>
+      <span style="--x:72%;--d:1s;--t:20s;--s:1.2">🐑</span>
+      <span style="--x:82%;--d:8s;--t:17s;--s:1">−</span>
+      <span style="--x:91%;--d:13s;--t:24s;--s:1.3">💰</span>
+      <span style="--x:44%;--d:15s;--t:25s;--s:0.8">=</span>
+    </div>
+    <div class="hero-inner">
+      <div class="hero-emojis"><span>🐑</span><span>🍊</span><span>🎯</span></div>
+      <div class="hero-sub">Leo og</div>
+      <h1 class="hero-title" aria-label="Mattesauene"><span>M</span><span>a</span><span>t</span><span>t</span><span>e</span><span>s</span><span>a</span><span>u</span><span>e</span><span>n</span><span>e</span></h1>
+      <div id="typeGrid" class="type-grid"></div>
+      <div class="hero-actions">
+        <button id="startBtn" class="play"><span class="play-icon">▶</span> Spill</button>
+        <button id="weaponsBtn" class="wbtn">🔫 <span id="weaponsBtnName">Våpen</span></button>
       </div>
-      <div class="keys touch-only">
-        <span>👈 <b>Venstre tommel:</b> gå rundt</span>
-        <span>👉 <b>Dra på høyre side:</b> se deg rundt</span>
-        <span>☝️ <b>Trykk på en sau/appelsin:</b> skyt</span>
-        <span>🔴 <b>SKYT</b> = skyt rett frem · ⬆ = hopp</span>
-      </div>
-      <div class="keys kbd-only">
-        <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> gå</span>
-        <span>🖱️ sikt</span>
-        <span><kbd>Klikk</kbd> skyt</span>
-        <span><kbd>Mellomrom</kbd> hopp</span>
-        <span><kbd>M</kbd> lyd av/på</span>
-        <span><kbd>Esc</kbd> pause</span>
-      </div>
-      <button id="startBtn" class="big">Start spillet!</button>
-      <p class="small" id="bestLine"></p>
-      <p class="small kbd-only">Tips: Spill i fullskjerm (F11) på PC med mus og tastatur.</p>
-      <p class="small touch-only">Tips: Hold iPaden på tvers. For fullskjerm: trykk Del-knappen → «Legg til på Hjem-skjerm».</p>
+    </div>
+  </div>
+
+  <!-- Våpenvalg -->
+  <div id="weapons" class="overlay hidden">
+    <div class="card wide">
+      <h2>🔫 Velg våpen</h2>
+      <div id="weaponGrid" class="wgrid"></div>
+      <button id="weaponsClose" class="big">Ferdig</button>
     </div>
   </div>
 
@@ -73,18 +85,26 @@
     <div class="card">
       <h2>Pause</h2>
       <p id="pauseMsg" class="lead">Klikk for å fortsette.</p>
-      <button id="resumeBtn" class="big">Fortsett</button>
+      <div class="btnrow">
+        <button id="resumeBtn" class="big">Fortsett</button>
+        <button id="pauseWeapons" class="big alt">🔫 Våpen</button>
+      </div>
     </div>
   </div>
 
   <!-- Ferdig -->
   <div id="finish" class="overlay hidden">
-    <div class="card">
+    <div class="card wide">
       <div class="emojis" id="stars">⭐⭐⭐</div>
       <h2>Bra jobba, Leo!</h2>
-      <p class="lead" id="finishText"></p>
-      <div id="finishStats"></div>
-      <button id="againBtn" class="big">Spill igjen</button>
+      <div id="finishTotal"></div>
+      <div id="finishRows"></div>
+      <div id="prizeBox"></div>
+      <div class="btnrow">
+        <button id="againBtn" class="big">Spill igjen</button>
+        <button id="toMenuBtn" class="big alt">Meny</button>
+        <button id="finishWeapons" class="big alt">🔫 Våpen</button>
+      </div>
     </div>
   </div>
 
@@ -99,7 +119,10 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script>if (typeof THREE === 'undefined') { document.write('<script src="lib/three.min.js"><\/script>'); }</script>
   <script src="js/math.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/weapons.js"></script>
   <script src="js/audio.js"></script>
+  <script src="js/menu.js"></script>
   <script src="js/game.js"></script>
 </body>
 </html>

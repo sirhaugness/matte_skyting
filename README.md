@@ -1,30 +1,49 @@
 # Leo og Mattesauene
 
-Førsteperson-skytespill i nettleseren der Leo løser mattestykker (4. trinn) ved å skyte riktig sau eller appelsin.
+Førsteperson-skytespill i nettleseren der Leo løser mattestykker (4. trinn) ved å skyte riktig sau, appelsin eller mynt.
 
 ## Kjør spillet
 Dobbeltklikk `index.html` (Chrome/Edge anbefales). Krever internett første gang (Three.js lastes fra cdnjs).
 Offline: legg `three.min.js` (r128) i `lib/three.min.js`, så brukes den automatisk.
+Spillet ligger også på GitHub Pages (se repoet).
 
 ## Spille på iPad (eller mobil/nettbrett)
-iPad kan ikke åpne filen direkte, så spillet må serveres:
-1. På PC-en: dobbeltklikk `start-server.bat` (eller `node start-server.js`).
-2. Skriv inn adressen som vises (f.eks. `http://192.168.1.23:8080`) i Safari på iPaden. PC og iPad må være på samme wifi.
-3. Hold iPaden på tvers. For fullskjerm: Del → «Legg til på Hjem-skjerm».
+Åpne adressen til GitHub Pages i Safari, eller kjør `start-server.bat` på PC-en og skriv inn adressen som vises (samme wifi). Hold iPaden på tvers.
+**Berøringsstyring:** venstre tommel (flytende joystick) går, dra på høyre side for å se deg rundt, trykk på en sau/appelsin/mynt/blink for å skyte rett på den. SKYT skyter rett frem, ⬆ hopper, 🔫 bytter våpen, ⏸ pause, 🔊 lyd.
 
-Alternativt kan hele mappen legges på en vanlig nettside-vert (Netlify, GitHub Pages e.l.), siden spillet ikke trenger noen bygging.
+## Oppgavetyper
+Velges på startsiden (minst én). Hver type gir 5 oppgaver per runde med økende vanskelighet.
 
-**Berøringsstyring:** venstre tommel (flytende joystick) går, dra på høyre side for å se deg rundt, trykk på en sau/appelsin/blinken for å skyte rett på den, SKYT-knappen skyter rett frem, ⬆ hopper, ⏸ pause, 🔊 lyd.
+| Type | Hva |
+|---|---|
+| ➕ Pluss, ➖ Minus, ✖️ Gange | Regnestykke med X. Skyt sauen med riktig tall. |
+| ➗ Dele | `6 ÷ 3 = X`: skytebane med 6 appelsiner. Skyt så mange som svaret er (de blir blå, og tallet i stykket teller opp). Skyt så blinken «Svaret er avgitt». |
+| 🔢 Tallmønster | `4, 8, 12, X`: steg er minst 3. Skyt sauen med tallet som mangler. |
+| 💰 Penger | `X kr = 35 kr`: mynter og sedler på skytebanen. Skyt dem som blir 35 kr (summen telles opp), og så blinken. |
 
-## Slik spilles det (PC)
-- **Vanlige stykker** (`7 × X = 42`): skyt sauen med riktig tall over seg.
-- **Delestykker** (`6 ÷ 3 = X`): Leo kommer til en skytebane med f.eks. 6 appelsiner på rad, uten tall. Skyt så mange appelsiner som svaret er (2). De skutte blir blå, og et blått tall dukker opp i stedet for X så man ser regnestykket med antallet man har skutt. Skyt igjen på en appelsin for å angre. Skyt til slutt blinken «Svaret er avgitt».
-- 12 oppgaver per runde, vanskeligheten øker. Stjerner etter antall feil.
-- Styring: WASD gå, mus sikt, klikk skyt, mellomrom hopp, M lyd av/på, Esc/P pause.
-  Hvis musen ikke kan låses: piltaster sikter, F skyter.
+## Poeng
+Per oppgave, maks 100 (maks 500 per type i en runde):
+- **Nøyaktighet:** 50 poeng, **−25 for hver feil** (kan bli negativt).
+- **Fart:** opptil 50 poeng. Full bonus innenfor «par»-tiden (45 % av tidsgrensen), synker til 0 ved dobbel tidsgrense.
+- Tid og poeng vises live på skjermen. Highscore per oppgavetype vises på startsiden (lagres i nettleseren).
+
+## Våpen (premier)
+Hver oppgavetype har et våpen som premie: Solstråle (Pluss), Isblaster (Minus), Rakettkaster (Gange), Appelsinkanon (Dele), Regnbuekanon (Tallmønster), Gullpistolen (Penger).
+**Krav:** alle 5 oppgavene av typen riktig første gang (0 feil) **og** hver innenfor tidsgrensen.
+
+Tidsgrenser (sekunder, nivå 1 / 2 / 3): Pluss 9/12/18, Minus 10/13/20, Gange 8/10/12, Tallmønster 12/15/18, Dele 8 + 1,5 × svaret, Penger 10 + 3 × antall penger i løsningen + 2 × nivå.
+
+Velg våpen med **🔫-knappen** på startsiden, i pausemenyen og på sluttskjermen, eller i spillet med **Q/E** eller tallene **1–7** (🔫-knappen på berøring).
+
+## Styring (PC)
+WASD gå, mus sikt, klikk skyt, mellomrom hopp, Q/E bytt våpen, M lyd av/på, Esc/P pause.
+Hvis musen ikke kan låses: piltaster sikter, F skyter.
 
 ## Filer
-- `js/math.js` – oppgavegenerator (typer, nivåer, svaralternativer)
-- `js/game.js` – 3D-verden, sauer, appelsiner, blink, skyting, spillflyt
+- `js/math.js` – oppgavegenerator, tidsgrenser og poengformel
+- `js/game.js` – 3D-verden, sauer, skytebane, skyting, spillflyt
+- `js/weapons.js` – våpendata og 3D-modeller
+- `js/menu.js` – startmeny, våpenvalg og sluttskjerm
+- `js/store.js` – lagring (highscore, våpen, valgte typer) i localStorage
 - `js/audio.js` – lydeffekter (WebAudio)
-- `style.css` – HUD og menyer
+- `style.css`, `index.html`

@@ -82,9 +82,11 @@
     init: init,
     toggleMute: function () { muted = !muted; return muted; },
     isMuted: function () { return muted; },
-    shoot: function () {
-      noise({ dur: 0.12, vol: 0.35, freq: 2600 });
-      tone({ f: 900, to: 140, dur: 0.14, type: 'square', vol: 0.1 });
+    // o = lydprofil for våpenet (valgfri): { f, to, type, noise, vol }
+    shoot: function (o) {
+      o = o || {};
+      noise({ dur: 0.12, vol: 0.35, freq: o.noise || 2600 });
+      tone({ f: o.f || 900, to: o.to || 140, dur: 0.14, type: o.type || 'square', vol: o.vol || 0.1 });
     },
     bleat: bleat,
     happyBleat: function () { bleat(1.25, 0.2); },
@@ -102,6 +104,10 @@
     },
     wrong: function () {
       tone({ f: 220, to: 110, dur: 0.3, type: 'sawtooth', vol: 0.14 });
+    },
+    coin: function () {
+      tone({ f: 1568, dur: 0.12, type: 'square', vol: 0.08 });
+      tone({ f: 2093, dur: 0.22, type: 'square', vol: 0.08, delay: 0.07 });
     },
     fanfare: function () {
       const seq = [523, 523, 523, 659, 784, 659, 784, 1047];

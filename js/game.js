@@ -16,7 +16,6 @@
   const ARENA = 20;               // halv bredde på brettet
   const EYE = 1.7;                // øyehøyde
   const PLAYER_R = 0.45;
-  const TOTAL = MathGen.ROUND_LENGTH;
   const SPAWN = { x: 0, z: ARENA - 4 };
   const TARGET = { x: 0, y: 5.5, z: -3.5, r: 1.9 };   // blinken henger over appelsinene på skytebanen
   // Skytebane for delestykker
@@ -594,7 +593,7 @@
         group.add(parts.model);
         group.position.set(x, topY, z);
         addEntity({
-          type: 'orange', value: 1, correct: false, group: group, model: parts.model, fruit: parts.fruit,
+          type: 'orange', value: 1, correct: false, baseScale: 0.85, baseY: 0.42, group: group, model: parts.model, fruit: parts.fruit,
           bubble: null, state: 'idle', t: 0, spawnT: -Math.random() * 0.5, phase: Math.random() * 6,
           selected: false, shakeT: 0, leaveT: 0, scale: 0
         });
@@ -602,9 +601,117 @@
     }
     return rows;
   }
-  function setOrangeSelected(e, on) {
+  // Valgt (skutt) gjenstand: appelsiner blir blå, penger får blå tone og en ring
+  function setItemSelected(e, on) {
     e.selected = on;
-    e.fruit.material = on ? orangeMat.fruitShot : orangeMat.fruit;
+    if (e.type === 'orange') {
+      e.fruit.material = on ? orangeMat.fruitShot : orangeMat.fruit;
+    } else {
+      e.faceMat.color.setHex(on ? 0x7fb4ff : 0xffffff);
+      e.bodyMat.color.setHex(on ? 0x7fb4ff : e.bodyColor);
+      e.ring.visible = on;
+    }
+  }
+
+  /* ---------------- Penger: mynter og sedler ---------------- */
+  const COIN_R = { 1: 0.3, 5: 0.38, 10: 0.34, 20: 0.44 };
+  const COIN_COL = { 1: '#d3dae2', 5: '#d3dae2', 10: '#d3dae2', 20: '#e6b93c' };
+  const BILL_COL = { 50: ['#3f9d5a', '#c4ecce'], 100: ['#d6453d', '#ffd4cf'] };
+  const moneyTex = {};
+  function coinTexture(v) {
+    const key = 'c' + v;
+    if (!moneyTex[key]) moneyTex[key] = canvasTex(128, 128, function (ctx, w, h) {
+      ctx.fillStyle = COIN_COL[v]; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = 'rgba(0,0,0,0.28)'; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.arc(w / 2, h / 2, w / 2 - 8, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#2b3342'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = '900 ' + (v >= 10 ? 62 : 74) + 'px "Trebuchet MS", Verdana, sans-serif';
+      ctx.fillText(String(v), w / 2, h / 2 - 8);
+      ctx.font = '800 26px "Trebuchet MS", Verdana, sans-serif';
+      ctx.fillText('kr', w / 2, h / 2 + 40);
+    });
+    return moneyTex[key];
+  }
+  function billTexture(v) {
+    const key = 'b' + v;
+    if (!moneyTex[key]) moneyTex[key] = canvasTex(256, 128, function (ctx, w, h) {
+      const c = BILL_COL[v];
+      ctx.fillStyle = c[0]; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = c[1]; ctx.lineWidth = 6; ctx.strokeRect(8, 8, w - 16, h - 16);
+      ctx.fillStyle = 'rgba(255,255,255,0.18)';
+      ctx.beginPath(); ctx.arc(w - 52, h / 2, 40, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = '900 ' + (v >= 100 ? 70 : 78) + 'px "Trebuchet MS", Verdana, sans-serif';
+      ctx.fillText(String(v), w / 2 - 22, h / 2 - 4);
+      ctx.font = '800 30px "Trebuchet MS", Verdana, sans-serif';
+      ctx.fillText('kr', w - 52, h / 2 + 2);
+    });
+    return moneyTex[key];
+  }
+
+  function buildMoneyModel(v) {
+    const g = new THREE.Group();
+    let faceMat, bodyMat, bodyColor, ringR;
+    if (COIN_R[v]) {
+      const r = COIN_R[v], th = 0.08;
+      bodyColor = v === 20 ? 0xcfa02a : 0xaeb6c0;
+      bodyMat = new THREE.MeshPhongMaterial({ color: bodyColor, shininess: 80 });
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(r, r, th, 28), bodyMat);
+      body.rotation.x = Math.PI / 2;
+      g.add(body);
+      faceMat = new THREE.MeshPhongMaterial({ map: coinTexture(v), shininess: 70 });
+      const face = new THREE.Mesh(new THREE.CircleGeometry(r * 0.97, 28), faceMat);
+      face.position.z = th / 2 + 0.003;
+      g.add(face);
+      ringR = r + 0.14;
+    } else {
+      const w = 1.3, h = 0.65, th = 0.03;
+      bodyColor = 0xf3f1ea;
+      bodyMat = new THREE.MeshPhongMaterial({ color: bodyColor, shininess: 10 });
+      g.add(new THREE.Mesh(new THREE.BoxGeometry(w, h, th), bodyMat));
+      faceMat = new THREE.MeshPhongMaterial({ map: billTexture(v), shininess: 20 });
+      const face = new THREE.Mesh(new THREE.PlaneGeometry(w, h), faceMat);
+      face.position.z = th / 2 + 0.003;
+      g.add(face);
+      ringR = 0.82;
+    }
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(ringR, 0.04, 8, 32), orangeMat.ring);
+    ring.visible = false;
+    g.add(ring);
+    g.rotation.x = -0.18;   // lener seg litt bakover
+    g.traverse(function (o) { if (o.isMesh) o.castShadow = true; });
+    return { model: g, ring: ring, faceMat: faceMat, bodyMat: bodyMat, bodyColor: bodyColor };
+  }
+
+  const MONEY_PER_ROW = 5;
+  const MONEY_SCALE = 1.6;      // penger er store så tallene kan leses fra benken
+  function spawnRangeMoney(items) {
+    const n = items.length;
+    const rows = Math.ceil(n / MONEY_PER_ROW);
+    const base = Math.floor(n / rows), extra = n % rows;
+    let k = 0;
+    for (let r = 0; r < rows; r++) {
+      const count = base + (r < extra ? 1 : 0);
+      const topY = RANGE.tierH0 + r * RANGE.tierDH + 0.07;
+      const z = RANGE.tierZ0 - r * RANGE.tierDZ;
+      for (let c = 0; c < count; c++) {
+        const v = items[k++];
+        const x = (c - (count - 1) / 2) * 2.5;
+        const parts = buildMoneyModel(v);
+        const group = new THREE.Group();
+        parts.model.position.y = 0.5 * MONEY_SCALE;
+        parts.model.scale.setScalar(MONEY_SCALE);
+        group.add(parts.model);
+        group.position.set(x, topY, z);
+        addEntity({
+          type: 'money', value: v, correct: false, group: group, model: parts.model, ring: parts.ring,
+          faceMat: parts.faceMat, bodyMat: parts.bodyMat, bodyColor: parts.bodyColor, baseScale: MONEY_SCALE, baseY: 0.5 * MONEY_SCALE, hitR: 1.0,
+          bubble: null, state: 'idle', t: 0, spawnT: -Math.random() * 0.5, phase: Math.random() * 6,
+          selected: false, shakeT: 0, leaveT: 0, scale: 0
+        });
+      }
+    }
+    return rows;
   }
 
   function wanderTarget(e) {
@@ -702,9 +809,10 @@
     e.group.scale.setScalar(Math.max(0.001, sc));
     e.scale = sc;
 
-    const baseY = 0.42;
-    m.rotation.y += dt * (e.selected ? 3.5 : 0.35);
-    const target = e.selected ? 0.85 * 1.18 : 0.85;
+    const baseY = e.baseY;
+    if (e.type === 'orange') m.rotation.y += dt * (e.selected ? 3.5 : 0.35);
+    else if (e.ring) e.ring.rotation.z = e.t * 2;
+    const target = e.baseScale * (e.selected ? 1.18 : 1);
     m.scale.setScalar(m.scale.x + (target - m.scale.x) * Math.min(1, 10 * dt));
     m.position.y = baseY;
 
@@ -803,13 +911,14 @@
     }
   })();
   const _up = new THREE.Vector3(0, 1, 0);
-  function spawnTracer(a, b) {
+  function spawnTracer(a, b, color) {
     const tr = tracers.find(function (t) { return t.life <= 0; }) || tracers[0];
     const dir = new THREE.Vector3().subVectors(b, a);
     const len = dir.length();
     tr.m.position.copy(a).addScaledVector(dir, 0.5);
     tr.m.scale.set(1, len, 1);
     tr.m.quaternion.setFromUnitVectors(_up, dir.normalize());
+    tr.m.material.color.setHex(color || 0xffe066);
     tr.m.material.opacity = 0.9; tr.m.visible = true; tr.life = 0.12;
   }
   function updateTracers(dt) {
@@ -826,32 +935,35 @@
   /* ------------------------------------------------------------------ */
   const gun = new THREE.Group();
   let muzzleFlash;
-  (function buildGun() {
-    gunScene.add(new THREE.AmbientLight(0xffffff, 0.85));
-    const dl = new THREE.DirectionalLight(0xffffff, 0.6); dl.position.set(1, 2, 1); gunScene.add(dl);
-    const mk = function (geo, color, x, y, z) {
-      const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: color }));
-      m.position.set(x, y, z); gun.add(m); return m;
-    };
-    mk(new THREE.BoxGeometry(0.13, 0.16, 0.5), 0x2b6fe0, 0, 0, 0);
-    mk(new THREE.BoxGeometry(0.135, 0.03, 0.3), 0xffffff, 0, 0.02, -0.02);
-    const barrel = mk(new THREE.CylinderGeometry(0.045, 0.05, 0.36, 12), 0xffd23f, 0, 0.04, -0.4);
-    barrel.rotation.x = Math.PI / 2;
-    const tip = mk(new THREE.CylinderGeometry(0.06, 0.06, 0.07, 12), 0xff5a36, 0, 0.04, -0.6);
-    tip.rotation.x = Math.PI / 2;
-    const tank = mk(new THREE.SphereGeometry(0.075, 12, 10), 0x7fe3ff, 0, 0.14, -0.05);
-    tank.material.transparent = true; tank.material.opacity = 0.8;
-    const handle = mk(new THREE.BoxGeometry(0.09, 0.2, 0.1), 0x1c4aa8, 0, -0.15, 0.13);
-    handle.rotation.x = 0.3;
-    mk(new THREE.BoxGeometry(0.11, 0.1, 0.15), 0xf2c29b, 0, -0.2, 0.14);            // hånd
-    const sleeve = mk(new THREE.BoxGeometry(0.15, 0.15, 0.45), 0xe03b3b, 0.02, -0.24, 0.42); // Leos røde genser
-    sleeve.rotation.x = -0.15;
-    muzzleFlash = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), new THREE.MeshBasicMaterial({ color: 0xfff1a0 }));
-    muzzleFlash.position.set(0, 0.04, -0.68); muzzleFlash.visible = false; gun.add(muzzleFlash);
-    gun.scale.setScalar(0.62);
-    gun.position.set(0.3, -0.27, -0.65); gun.rotation.y = 0.07;
-    gunScene.add(gun);
-  })();
+  gunScene.add(new THREE.AmbientLight(0xffffff, 0.85));
+  (function () { const dl = new THREE.DirectionalLight(0xffffff, 0.7); dl.position.set(1, 2, 1); gunScene.add(dl); })();
+  gun.scale.setScalar(0.62);
+  gun.position.set(0.3, -0.27, -0.65); gun.rotation.y = 0.07;
+  gunScene.add(gun);
+
+  let currentWeapon = Weapons.byId(Store.getWeapon());
+  function equipWeapon(id, announce) {
+    if (!Store.owns(id)) id = 'ball';
+    currentWeapon = Weapons.byId(id);
+    muzzleFlash = Weapons.build(gun, id);
+    Store.setWeapon(id);
+    $('weaponIcon').textContent = currentWeapon.icon;
+    $('weaponName').textContent = currentWeapon.name;
+    $('btnWeapon').textContent = currentWeapon.icon;
+    Menu.refresh();
+    if (announce) toast(currentWeapon.icon + ' ' + currentWeapon.name, 'info', 1200);
+  }
+  function cycleWeapon(dir) {
+    const owned = Weapons.list.filter(function (w) { return Store.owns(w.id); });
+    if (owned.length < 2) { toast('Du har bare ett våpen ennå – tjen flere som premie!', 'info', 1800); return; }
+    let i = owned.indexOf(currentWeapon);
+    i = (i + dir + owned.length) % owned.length;
+    equipWeapon(owned[i].id, true);
+  }
+  function selectWeaponByNumber(n) {
+    const w = Weapons.list[n];
+    if (w && Store.owns(w.id)) equipWeapon(w.id, true);
+  }
   let gunKick = 0, flashT = 0, bobT = 0, moveAmount = 0;
 
   /* ------------------------------------------------------------------ */
@@ -956,7 +1068,7 @@
       const br = Math.max(0.55, e.bubble.sprite.scale.x * e.group.scale.x * 0.3);
       spheres = [[p.x, 1.0, p.z, 1.2], [p.x, 2.35, p.z, br]];
     } else {
-      spheres = [[p.x, p.y + e.model.position.y, p.z, 0.62]];   // appelsin (litt raus treffflate)
+      spheres = [[p.x, p.y + e.model.position.y, p.z, e.hitR || 0.62]];   // appelsin (litt raus treffflate)
     }
     for (let i = 0; i < spheres.length; i++) {
       const s = spheres[i];
@@ -981,7 +1093,7 @@
     if (state !== 'playing' && state !== 'transition') return;
     if (cooldown > 0) return;
     cooldown = 0.25;
-    Sfx.shoot();
+    Sfx.shoot(currentWeapon.sfx);
     gunKick = 1; flashT = 0.06; muzzleFlash.visible = true;
 
     camera.updateMatrixWorld();
@@ -1014,13 +1126,13 @@
 
     _end.copy(_o).addScaledVector(_d, Math.min(best.t, 70));
     _muz.set(0.3, -0.22, -1.1).applyMatrix4(camera.matrixWorld);
-    spawnTracer(_muz, _end);
+    spawnTracer(_muz, _end, Weapons.tracerColor(currentWeapon));
 
     if (best.kind === 'ground' || best.kind === 'obstacle') {
       burst(_end, [0x8a6b3f, 0x6f8f46, 0xb59a6a], 5, 1.4, 2.2);
     } else if (best.kind === 'entity') {
       hitMarker();
-      if (best.e.type === 'sheep') onSheepHit(best.e); else onOrangeHit(best.e);
+      if (best.e.type === 'sheep') onSheepHit(best.e); else onItemHit(best.e);
     } else if (best.kind === 'target') {
       hitMarker();
       onTargetHit();
@@ -1039,7 +1151,8 @@
   let pausedFrom = 'playing';
   let tasks = [], taskIdx = 0, task = null;
   let score = 0, mistakes = 0, taskMistakes = 0, playTime = 0, transitionT = 0;
-  let lastCorrectTask = 0;
+  let taskTime = 0;      // sekunder brukt på nåværende oppgave (teller ikke i pause/overgang)
+  let results = [];      // ett resultat per løste oppgave
 
   const GOOD = ['Riktig! 🎉', 'Supert, Leo! ⭐', 'Bullseye! 🎯', 'Helt rått! 💪', 'Du er en mattehelt! 🦸', 'Perfekt! 👏', 'Kjempebra! 🌟'];
   const BAD = ['Æsj, feil sau! Prøv igjen.', 'Nesten! Regn en gang til.', 'Bæ-bæ! Det var ikke riktig.', 'Ikke den! Tenk litt til.'];
@@ -1059,30 +1172,44 @@
     f.className = ''; void f.offsetWidth; f.className = color;
   }
 
-  function shotCount() {
-    return entities.filter(function (e) { return e.type === 'orange' && e.selected && e.state === 'idle'; }).length;
+  function typeInfo(id) { return MathGen.TYPES.filter(function (t) { return t.id === id; })[0]; }
+  function isItem(e) { return e.type === 'orange' || e.type === 'money'; }
+  function selectedItems() {
+    return entities.filter(function (e) { return isItem(e) && e.selected && e.state === 'idle'; });
+  }
+  // Det som telles opp i regnestykket: antall appelsiner (dele) eller sum kroner (penger)
+  function shotValue() {
+    const sel = selectedItems();
+    if (task && task.type === 'money') return sel.reduce(function (sum, e) { return sum + e.value; }, 0);
+    return sel.length;
   }
 
   function renderProblem() {
-    // I delestykker byttes X med et farget tall: antall appelsiner Leo har skutt så langt
+    // X byttes med et farget tall som viser det Leo har skutt så langt
     let xHtml = '<span class="x">X</span>';
-    if (task.kind === 'orange') {
-      const c = shotCount();
-      if (c > 0) xHtml = '<span class="count">' + c + '</span>';
-    }
+    if (task.kind === 'range' && selectedItems().length > 0) xHtml = '<span class="count">' + shotValue() + '</span>';
     $('problemText').innerHTML = task.text.replace('X', xHtml);
     $('qnum').textContent = String(taskIdx + 1);
     $('score').textContent = String(score);
+    const ti = typeInfo(task.type);
+    $('typeLabel').textContent = ti.icon + ' ' + ti.name;
   }
 
   function updateAnswerBox() {
     const box = $('answerBox');
-    if (!task || task.kind !== 'orange') { box.classList.add('hidden'); return; }
+    if (!task || task.kind !== 'range') { box.classList.add('hidden'); return; }
     box.classList.remove('hidden');
-    const c = shotCount();
-    box.textContent = c === 0
-      ? '🍊 Skyt appelsiner – så mange som svaret er!'
-      : '🍊 Du har skutt ' + c + (c === 1 ? ' appelsin' : ' appelsiner') + '  →  skyt blinken «Svaret er avgitt»!';
+    const sel = selectedItems();
+    if (task.type === 'money') {
+      box.textContent = sel.length === 0
+        ? '💰 Skyt mynter og sedler som blir ' + task.target + ' kr!'
+        : '💰 Du har skutt ' + shotValue() + ' kr  →  skyt blinken «Svaret er avgitt»!';
+    } else {
+      const c = sel.length;
+      box.textContent = c === 0
+        ? '🍊 Skyt appelsiner – så mange som svaret er!'
+        : '🍊 Du har skutt ' + c + (c === 1 ? ' appelsin' : ' appelsiner') + '  →  skyt blinken «Svaret er avgitt»!';
+    }
   }
 
   function loadTask(i) {
@@ -1090,8 +1217,10 @@
     taskIdx = i;
     task = tasks[i];
     taskMistakes = 0;
+    taskTime = 0;
     state = 'playing';
     $('problemHint').textContent = task.hint;
+    $('timerLimit').textContent = '🎁 ' + task.limit + ' s';
     if (task.kind === 'sheep') {
       if (rangeMode) {   // tilbake fra skytebanen til beitet
         player.x = SPAWN.x; player.z = SPAWN.z; player.yaw = 0; player.pitch = 0; player.vx = player.vz = 0;
@@ -1101,13 +1230,21 @@
       task.options.forEach(function (v) { spawnSheep(v, task.answers.indexOf(v) !== -1); });
     } else {
       player.x = 0; player.z = RANGE.playerZ; player.yaw = 0; player.pitch = 0.1; player.vx = player.vz = 0; player.y = 0;
-      setRangeMode(true, Math.ceil(task.n / RANGE.perRow));
       targetGroup.visible = true;
-      spawnRangeOranges(task.n);
-      toast('🍊 Skytebane! ' + task.n + ' ÷ ' + task.d, 'info', 2600);
+      if (task.type === 'div') {
+        setRangeMode(true, Math.ceil(task.n / RANGE.perRow));
+        spawnRangeOranges(task.n);
+        toast('🍊 Skytebane! ' + task.n + ' ÷ ' + task.d, 'info', 2600);
+      } else {
+        setRangeMode(true, Math.ceil(task.items.length / MONEY_PER_ROW));
+        spawnRangeMoney(task.items);
+        toast('💰 Skytebane! Skyt ' + task.target + ' kr', 'info', 2600);
+      }
     }
     renderProblem();
     updateAnswerBox();
+    hudT = 1;
+    updateTimerHud(0);
   }
 
   function showHints() {
@@ -1115,8 +1252,10 @@
       entities.forEach(function (e) {
         if (e.correct && e.state === 'idle') setBubbleStyle(e.bubble, 'hint');
       });
-    } else {
+    } else if (task.type === 'div') {
       $('problemHint').textContent = 'Tips: ' + task.d + ' × ? = ' + task.n;
+    } else {
+      $('problemHint').textContent = 'Tips: Det går an å få ' + task.target + ' kr med ' + task.combo.length + ' penger.';
     }
   }
 
@@ -1129,15 +1268,20 @@
   }
 
   function solved(entitiesHit) {
-    const pts = Math.max(25, 100 - taskMistakes * 25);
-    score += pts;
+    const sc = MathGen.scoreTask(task, taskMistakes, taskTime);
+    score += sc.total;
+    results.push({
+      type: task.type, level: task.level, mistakes: taskMistakes, time: taskTime, limit: task.limit,
+      score: sc.total, perfect: sc.perfect, inTime: sc.inTime
+    });
     $('score').textContent = String(score);
     state = 'transition';
     transitionT = 1.9;
     flash('green');
     Sfx.correct();
     Sfx.happyBleat();
-    toast(GOOD[Math.floor(Math.random() * GOOD.length)] + '  +' + pts, 'good', 1700);
+    toast(GOOD[Math.floor(Math.random() * GOOD.length)] + '  ' + (sc.total >= 0 ? '+' : '') + sc.total + ' poeng\n' +
+      'Nøyaktig ' + sc.accuracy + '  ·  Fart +' + sc.speed + '  ·  ' + taskTime.toFixed(1) + ' s', 'good', 2200);
     entities.forEach(function (e) {
       if (entitiesHit.indexOf(e) !== -1) {
         e.state = 'celebrate'; e.celT = 0; e.vy = 4.5;
@@ -1157,7 +1301,7 @@
       e.tried = true;
       setBubbleStyle(e.bubble, 'wrong');
       recordMistake();
-      toast(BAD[Math.floor(Math.random() * BAD.length)], 'bad', 1500);
+      toast(BAD[Math.floor(Math.random() * BAD.length)] + '  −25', 'bad', 1500);
     }
     e.shakeT = 0.6;
     Sfx.sadBleat();
@@ -1165,12 +1309,15 @@
     burst(pos, [0xffffff, 0xf2efe6], 8, 2.4, 3.5);
   }
 
-  // Skyt en appelsin: den skifter farge (og tallet i regnestykket teller opp). Skyt igjen for å angre.
-  function onOrangeHit(e) {
-    setOrangeSelected(e, !e.selected);
-    if (e.selected) Sfx.select(); else Sfx.deselect();
+  // Skyt en appelsin eller et pengestykke: den skifter farge og tallet i regnestykket teller opp. Skyt igjen for å angre.
+  function onItemHit(e) {
+    setItemSelected(e, !e.selected);
+    if (e.type === 'money') { if (e.selected) Sfx.coin(); else Sfx.deselect(); }
+    else if (e.selected) Sfx.select(); else Sfx.deselect();
     const pos = e.group.position.clone(); pos.y += 0.5;
-    burst(pos, e.selected ? [0x3d9bff, 0xaed6ff, 0xffffff] : [0xff9a1a, 0xffc15a, 0xffffff], 8, 2.2, 3);
+    const on = e.type === 'money' ? [0x3d9bff, 0xaed6ff, 0xffe27a] : [0x3d9bff, 0xaed6ff, 0xffffff];
+    const off = e.type === 'money' ? [0xffe27a, 0xd3dae2, 0xffffff] : [0xff9a1a, 0xffc15a, 0xffffff];
+    burst(pos, e.selected ? on : off, 8, 2.2, 3);
     renderProblem();
     updateAnswerBox();
   }
@@ -1179,40 +1326,67 @@
   function onTargetHit() {
     Sfx.ding();
     targetPulse = 1;
-    const sel = entities.filter(function (e) { return e.type === 'orange' && e.selected && e.state === 'idle'; });
+    const sel = selectedItems();
     if (sel.length === 0) {
-      toast('Skyt først noen appelsiner!', 'info', 1800);
+      toast(task.type === 'money' ? 'Skyt først noen penger!' : 'Skyt først noen appelsiner!', 'info', 1800);
       return;
     }
-    if (MathGen.check(task, [sel.length])) {
+    if (MathGen.check(task, [shotValue()])) {
       solved(sel);
     } else {
       recordMistake();
-      toast('Ikke helt riktig – prøv igjen!', 'bad', 2000);
-      sel.forEach(function (e) { setOrangeSelected(e, false); e.shakeT = 0.6; });
+      toast('Ikke helt riktig – prøv igjen!  −25', 'bad', 2000);
+      sel.forEach(function (e) { setItemSelected(e, false); e.shakeT = 0.6; });
       renderProblem();
       updateAnswerBox();
     }
   }
 
   function nextTask() {
-    if (taskIdx + 1 >= TOTAL) finish();
+    if (taskIdx + 1 >= tasks.length) finish();
     else loadTask(taskIdx + 1);
   }
 
+  /* ---------------- Tid i HUD ---------------- */
+  let hudT = 0;
+  function updateTimerHud(dt) {
+    hudT += dt;
+    if (hudT < 0.1 || !task) return;
+    hudT = 0;
+    $('timerText').textContent = '⏱ ' + taskTime.toFixed(1) + ' s';
+    $('timerFill').style.width = (clamp(taskTime / (2 * task.limit), 0, 1) * 100) + '%';
+    $('timerChip').classList.toggle('over', taskTime > task.limit);
+    const sc = MathGen.scoreTask(task, taskMistakes, taskTime);
+    $('timerPts').textContent = (sc.total >= 0 ? '+' : '') + sc.total + ' p hvis riktig nå';
+  }
+
   /* ---------------- Start / slutt ---------------- */
+  function spawnMenuSheep() { [7, 12, 24, 9, 16, 5].forEach(function (v) { spawnSheep(v, false); }); }
+
   function startGame() {
     Sfx.init();
-    tasks = MathGen.makeRound();
-    score = 0; mistakes = 0; playTime = 0;
+    Menu.closeWeapons();
+    tasks = MathGen.makeRound(Menu.selectedTypes());
+    score = 0; mistakes = 0; playTime = 0; results = [];
     player.x = SPAWN.x; player.z = SPAWN.z; player.yaw = 0; player.pitch = 0; player.vx = player.vz = 0; player.y = 0;
-    $('qtotal').textContent = String(TOTAL);
+    $('qtotal').textContent = String(tasks.length);
     $('menu').classList.add('hidden');
     $('finish').classList.add('hidden');
     $('pause').classList.add('hidden');
     $('hud').classList.remove('hidden');
     loadTask(0);
     if (touchMode) $('touch').classList.remove('hidden'); else requestLock();
+  }
+
+  function showMenu() {
+    state = 'menu';
+    $('finish').classList.add('hidden');
+    $('pause').classList.add('hidden');
+    $('hud').classList.add('hidden');
+    $('touch').classList.add('hidden');
+    $('menu').classList.remove('hidden');
+    Menu.refresh();
+    if (!entities.length) spawnMenuSheep();
   }
 
   function fmtTime(s) {
@@ -1225,20 +1399,43 @@
     setRangeMode(false);
     targetGroup.visible = false;
     clearEntities();
+    spawnMenuSheep();
     if (document.pointerLockElement) document.exitPointerLock();
+
+    // Poeng per oppgavetype, rekorder og våpenpremier.
+    // Premie: ALLE oppgavene av typen riktig første gang (0 feil) OG innenfor tidsgrensen på hver.
+    const types = [];
+    tasks.forEach(function (t) { if (types.indexOf(t.type) === -1) types.push(t.type); });
+    const rows = [], newWeapons = [];
+    types.forEach(function (type) {
+      const rs = results.filter(function (r) { return r.type === type; });
+      const sc = rs.reduce(function (sum, r) { return sum + r.score; }, 0);
+      const newHigh = Store.setHigh(type, sc);
+      const w = Weapons.forType(type);
+      const mist = rs.reduce(function (sum, r) { return sum + r.mistakes; }, 0);
+      const slow = rs.filter(function (r) { return !r.inTime; }).length;
+      let prize;
+      if (rs.length === MathGen.PER_TYPE && mist === 0 && slow === 0) {
+        if (Store.unlock(w.id)) { prize = { state: 'new' }; newWeapons.push(w); }
+        else prize = { state: 'owned' };
+      } else {
+        const reasons = [];
+        if (mist) reasons.push(mist + ' feil');
+        if (slow) reasons.push(slow + ' for sakte');
+        prize = { state: 'fail', reasons: reasons };
+      }
+      rows.push({ type: type, score: sc, newHigh: newHigh, prize: prize, weapon: w });
+    });
+    if (newWeapons.length) equipWeapon(newWeapons[newWeapons.length - 1].id);
+
+    const total = results.reduce(function (sum, r) { return sum + r.score; }, 0);
+    Menu.renderFinish({
+      total: total, avg: results.length ? total / results.length : 0,
+      time: fmtTime(playTime), mistakes: mistakes, rows: rows, newWeapons: newWeapons
+    });
+    Menu.refresh();
+
     Sfx.fanfare();
-    const stars = mistakes <= 3 ? 3 : (mistakes <= 8 ? 2 : 1);
-    let best = 0;
-    try { best = Number(localStorage.getItem('leo-mattesauene-best')) || 0; } catch (e) { /* ignorer */ }
-    const newBest = score > best;
-    if (newBest) { try { localStorage.setItem('leo-mattesauene-best', String(score)); } catch (e) { /* ignorer */ } best = score; }
-    $('stars').textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
-    $('finishText').textContent = stars === 3 ? 'Wow! Nesten helt feilfritt! Du er en ekte mattehelt!'
-      : stars === 2 ? 'Veldig bra jobba! Du klarte alle stykkene.' : 'Du klarte alle stykkene! Prøv igjen for å få flere stjerner.';
-    $('finishStats').innerHTML =
-      '<div><b>' + score + '</b>poeng' + (newBest ? ' 🏆 ny rekord!' : '') + '</div>' +
-      '<div><b>' + mistakes + '</b>feil</div>' +
-      '<div><b>' + fmtTime(playTime) + '</b>tid</div>';
     $('hud').classList.add('hidden');
     $('touch').classList.add('hidden');
     resetTouch();
@@ -1290,6 +1487,9 @@
   $('pause').addEventListener('click', onResumeClick);
   $('startBtn').addEventListener('click', startGame);
   $('againBtn').addEventListener('click', startGame);
+  $('toMenuBtn').addEventListener('click', showMenu);
+  $('finishWeapons').addEventListener('click', function () { Menu.openWeapons(); });
+  $('pauseWeapons').addEventListener('click', function (e) { e.stopPropagation(); Menu.openWeapons(); });
 
   /* ---------------- Input ---------------- */
   window.addEventListener('keydown', function (e) {
@@ -1301,6 +1501,11 @@
       $('muteHint').textContent = (muted ? '🔇' : '🔊') + ' M';
     }
     if (e.code === 'KeyF' && (state === 'playing' || state === 'transition')) shoot();
+    if (state === 'playing' || state === 'transition') {
+      if (e.code === 'KeyQ') cycleWeapon(-1);
+      else if (e.code === 'KeyE') cycleWeapon(1);
+      else if (/^Digit[1-9]$/.test(e.code)) selectWeaponByNumber(Number(e.code.slice(5)) - 1);
+    }
     if (e.code === 'KeyP' || (e.code === 'Escape' && fallbackMode)) {
       if (state === 'playing' || state === 'transition') {
         if (document.pointerLockElement) document.exitPointerLock(); else pauseGame();
@@ -1368,6 +1573,7 @@
         btnTouches[t.identifier] = btn;
         if (btn.id === 'btnFire') shoot();
         else if (btn.id === 'btnJump') touchJump = true;
+        else if (btn.id === 'btnWeapon') cycleWeapon(1);
         else if (btn.id === 'btnPause') { resetTouch(); pauseGame(); return; }
         else if (btn.id === 'btnMute') {
           const muted = Sfx.toggleMute();
@@ -1452,6 +1658,7 @@
   /* Hovedløkke                                                          */
   /* ------------------------------------------------------------------ */
   let last = performance.now();
+  let menuAngle = 0.6;
   function frame(now) {
     requestAnimationFrame(frame);
     const dt = Math.min(0.05, (now - last) / 1000);
@@ -1459,8 +1666,10 @@
     update(dt);
     renderer.clear();
     renderer.render(scene, camera);
-    renderer.clearDepth();
-    renderer.render(gunScene, gunCam);
+    if (state !== 'menu' && state !== 'finished') {   // våpenet vises ikke på startsiden
+      renderer.clearDepth();
+      renderer.render(gunScene, gunCam);
+    }
   }
 
   function update(dt) {
@@ -1468,12 +1677,16 @@
     if (state === 'paused') { return; }
     if (active) {
       playTime += dt;
+      if (state === 'playing') taskTime += dt;
+      updateTimerHud(dt);
       movePlayer(dt);
       cooldown = Math.max(0, cooldown - dt);
     } else if (state === 'menu' || state === 'finished') {
-      // rolig kamerasving i menyen
-      player.yaw += dt * 0.08;
-      player.x = 0; player.z = SPAWN.z - 2; player.pitch = -0.05; moveAmount = 0;
+      // rolig kamerakjøring rundt beitet i menyen
+      menuAngle += dt * 0.07;
+      const R = 12.5;
+      player.x = Math.sin(menuAngle) * R; player.z = Math.cos(menuAngle) * R;
+      player.yaw = menuAngle; player.pitch = -0.1; player.y = 0; moveAmount = 0;
     }
     updateCamera(dt);
     updateEntities(dt);
@@ -1487,22 +1700,17 @@
     // Blinken pulserer litt
     if (targetGroup.visible) {
       targetPulse = Math.max(0, targetPulse - dt * 2.5);
-      const hasSel = entities.some(function (e) { return e.type === 'orange' && e.selected; });
+      const hasSel = entities.some(function (e) { return isItem(e) && e.selected; });
       const s = 1 + targetPulse * 0.12 + (hasSel ? Math.sin(performance.now() / 160) * 0.025 : 0);
       targetBoard.scale.setScalar(s);
     }
     clouds.forEach(function (c) { c.position.x += dt * 0.8; if (c.position.x > 130) c.position.x = -130; });
   }
 
-  /* Meny: litt sauer i bakgrunnen og rekordlinje */
-  (function menuSetup() {
-    try {
-      const best = Number(localStorage.getItem('leo-mattesauene-best')) || 0;
-      if (best > 0) $('bestLine').textContent = '🏆 Din rekord: ' + best + ' poeng';
-    } catch (e) { /* ignorer */ }
-    tasks = MathGen.makeRound();
-    for (let i = 0; i < 5; i++) spawnSheep(10 + i, false);
-  })();
+  /* Meny: oppgavetyper og våpen + sauer i bakgrunnen */
+  Menu.init({ onWeapon: function (id) { equipWeapon(id, false); } });
+  equipWeapon(Store.getWeapon());
+  spawnMenuSheep();
 
   requestAnimationFrame(frame);
 
@@ -1513,6 +1721,13 @@
     get entities() { return entities; },
     get score() { return score; },
     get mistakes() { return mistakes; },
+    get results() { return results; },
+    get tasks() { return tasks; },
+    get taskTime() { return taskTime; },
+    set taskTime(v) { taskTime = v; },
+    equipWeapon: equipWeapon,
+    get weapon() { return currentWeapon; },
+    showMenu: showMenu,
     player: player,
     shoot: shoot,
     startGame: startGame,
