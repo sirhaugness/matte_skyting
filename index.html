@@ -20,14 +20,12 @@
       <div id="problemText"></div>
       <div id="problemHint"></div>
     </div>
-    <div id="statsLeft"><span id="typeLabel"></span> &nbsp;·&nbsp; Oppgave <b id="qnum">1</b> av <span id="qtotal">12</span></div>
-    <div id="timerChip">
+    <div id="statsLeft">
+      <div class="srow"><span id="typeLabel"></span><span class="sprog"><b id="qnum">1</b>/<span id="qtotal">12</span></span></div>
       <div class="trow"><span id="timerText">⏱ 0.0 s</span><span id="timerLimit">🎁 9 s</span></div>
       <div id="timerBar"><i id="timerFill"></i><b id="timerMark"></b></div>
-      <div id="timerPts">+100 p</div>
     </div>
-    <div id="statsRight">⭐ <b id="score">0</b> <span class="p">poeng</span> &nbsp; <span id="muteHint">🔊 M</span></div>
-    <div id="weaponChip"><span id="weaponIcon">🔫</span> <span id="weaponName">Ballblaster</span> <span class="keyhint">Q / E</span></div>
+    <div id="statsRight">⭐ <b id="score">0</b></div>
     <div id="answerBox" class="hidden"></div>
     <div id="crosshair"></div>
     <div id="toast"></div>
@@ -39,7 +37,6 @@
     <div id="joyHint"></div>
     <div id="joyBase"><div id="joyKnob"></div></div>
     <div id="btnPause" class="tbtn">⏸</div>
-    <div id="btnMute" class="tbtn">🔊</div>
     <div id="btnWeapon" class="tbtn">🔫</div>
     <div id="btnJump" class="tbtn">⬆</div>
     <div id="btnFire" class="tbtn">SKYT</div>
@@ -85,9 +82,11 @@
     <div class="card">
       <h2>Pause</h2>
       <p id="pauseMsg" class="lead">Klikk for å fortsette.</p>
-      <div class="btnrow">
-        <button id="resumeBtn" class="big">Fortsett</button>
+      <div class="pgrid">
+        <button id="resumeBtn" class="big">▶ Fortsett</button>
+        <button id="pauseMenu" class="big alt">🏠 Meny</button>
         <button id="pauseWeapons" class="big alt">🔫 Våpen</button>
+        <button id="pauseMute" class="big alt">🔊 Lyd på</button>
       </div>
     </div>
   </div>

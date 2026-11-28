@@ -223,3 +223,19 @@ button.big.alt { background: linear-gradient(#5aa0ff, #2f6fe0); box-shadow: 0 6p
 #toast { white-space: pre-line; line-height: 1.2; }
 
 .prize-card .prize-icon { font-size: 40px; white-space: nowrap; letter-spacing: 4px; }
+
+/* ---------- Forenklet HUD (v4) ---------- */
+#statsLeft { position: absolute; top: 14px; left: 14px; width: 190px; max-width: 46vw; background: rgba(20,36,78,0.78); color: #fff; border-radius: 14px; padding: 7px 11px 8px; font-size: 15px; font-weight: 800; }
+#statsLeft .srow { display: flex; justify-content: space-between; gap: 8px; }
+#statsLeft .sprog { opacity: 0.85; }
+#statsLeft .trow { display: flex; justify-content: space-between; gap: 8px; margin-top: 3px; font-size: 14px; color: #ffe9a8; }
+#statsLeft.over #timerFill { background: #ff5a4f; }
+#statsLeft.over #timerLimit { color: #ff9d96; text-decoration: line-through; }
+#statsLeft #timerBar { margin: 5px 0 0; }
+#statsRight { padding: 8px 16px; font-size: clamp(16px, 2.2vw, 24px); }
+#btnPause { top: 66px; right: 14px; }
+#btnWeapon { top: auto; right: 62px; bottom: 176px; width: 62px; height: 62px; font-size: 28px; }
+.pgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.pgrid button.big { font-size: 22px; padding: 12px 18px; }
+
+#problemText .count { margin-right: 0.18em; }

@@ -19,7 +19,7 @@
   const SPAWN = { x: 0, z: ARENA - 4 };
   const TARGET = { x: 0, y: 5.5, z: -3.5, r: 1.9 };   // blinken henger over appelsinene på skytebanen
   // Skytebane for delestykker
-  const RANGE = { playerZ: 12.6, counterZ: 11.3, tierZ0: 3, tierDZ: 1.7, tierH0: 0.8, tierDH: 0.6, spacing: 1.35, perRow: 10 };
+  const RANGE = { playerZ: 12.6, counterZ: 11.3, tierZ0: 3, tierDZ: 2.0, tierH0: 0.8, tierDH: 0.9, spacing: 1.35, perRow: 10 };
   // Nettbrett/telefon: litt lettere grafikk
   const COARSE = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
 
@@ -245,7 +245,7 @@
       });
       g.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
       g.position.set(x, 0, z); g.scale.setScalar(s); g.rotation.y = wr(0, 6);
-      if (solid) { arenaProps.add(g); obstacles.push({ x: x, z: z, r: 0.95 * s, h: 5.5 * s }); } else scene.add(g);
+      if (solid) { arenaProps.add(g); obstacles.push({ x: x, z: z, r: 0.95 * s, h: 5.5 * s, shape: 'tree', s: s }); } else scene.add(g);
     }
 
     for (let i = 0; i < 9; i++) { const p = placeFreely(1, 3.5); if (p) addTree(p.x, p.z, wr(0.9, 1.3), true); }
@@ -266,7 +266,7 @@
       rock.position.set(p.x, 0.5 * s, p.z); rock.rotation.set(wr(0, 3), wr(0, 6), wr(0, 3));
       rock.castShadow = true; rock.receiveShadow = true;
       arenaProps.add(rock);
-      obstacles.push({ x: p.x, z: p.z, r: 1.1 * s, h: 1.1 * s });
+      obstacles.push({ x: p.x, z: p.z, r: 1.1 * s, h: 1.1 * s, br: 1.0 * s });
     }
 
     const baleMat = new THREE.MeshLambertMaterial({ color: 0xe3b948 });
@@ -279,7 +279,7 @@
       bale.position.set(p.x, 0.95, p.z);
       bale.castShadow = true; bale.receiveShadow = true;
       arenaProps.add(bale);
-      obstacles.push({ x: p.x, z: p.z, r: 1.15, h: 1.9 });
+      obstacles.push({ x: p.x, z: p.z, r: 1.15, h: 1.9, br: 1.0 });
     }
   }
 
@@ -370,8 +370,8 @@
       const h = RANGE.tierH0 + i * RANGE.tierDH;
       const tier = new THREE.Group();
       tier.position.z = RANGE.tierZ0 - i * RANGE.tierDZ;
-      add(new THREE.Mesh(new THREE.BoxGeometry(15.2, h, 1.5), wood), 0, h / 2, 0, tier);
-      add(new THREE.Mesh(new THREE.BoxGeometry(15.5, 0.07, 1.65), woodLight), 0, h + 0.035, 0, tier);
+      add(new THREE.Mesh(new THREE.BoxGeometry(17.4, h, 1.5), wood), 0, h / 2, 0, tier);
+      add(new THREE.Mesh(new THREE.BoxGeometry(17.7, 0.07, 1.65), woodLight), 0, h + 0.035, 0, tier);
       rangeGroup.add(tier);
       rangeTiers.push(tier);
     }
@@ -581,12 +581,15 @@
   function spawnRangeOranges(n) {
     const rows = Math.ceil(n / RANGE.perRow);
     const base = Math.floor(n / rows), extra = n % rows;
+    let prevXs = null;
     for (let r = 0; r < rows; r++) {
       const count = base + (r < extra ? 1 : 0);
       const topY = RANGE.tierH0 + r * RANGE.tierDH + 0.07;
       const z = RANGE.tierZ0 - r * RANGE.tierDZ;
+      const xs = layoutRow(count, RANGE.spacing, prevXs);
+      prevXs = xs;
       for (let c = 0; c < count; c++) {
-        const x = (c - (count - 1) / 2) * RANGE.spacing;
+        const x = xs[c] * (RANGE.playerZ - z) / (RANGE.playerZ - RANGE.tierZ0);   // perspektiv: bakre rader bredere
         const parts = buildOrangeModel();
         const group = new THREE.Group();
         parts.model.position.y = 0.42;
@@ -683,20 +686,37 @@
     return { model: g, ring: ring, faceMat: faceMat, bodyMat: bodyMat, bodyColor: bodyColor };
   }
 
-  const MONEY_PER_ROW = 5;
+  // x-posisjoner for en rad. Velger forskyvning slik at gjenstandene står i gapene til raden foran (ingen skjuler hverandre)
+  function layoutRow(count, spacing, prevXs) {
+    const base = [];
+    for (let c = 0; c < count; c++) base.push((c - (count - 1) / 2) * spacing);
+    if (!prevXs || !prevXs.length) return base;
+    let best = base, bestScore = -1;
+    [0, spacing / 2, -spacing / 2].forEach(function (off) {
+      const xs = base.map(function (x) { return x + off; });
+      let score = Infinity;
+      xs.forEach(function (x) { prevXs.forEach(function (px) { score = Math.min(score, Math.abs(x - px)); }); });
+      if (score > bestScore + 1e-6) { bestScore = score; best = xs; }
+    });
+    return best;
+  }
+
+  const MONEY_PER_ROW = 6;
   const MONEY_SCALE = 1.6;      // penger er store så tallene kan leses fra benken
   function spawnRangeMoney(items) {
     const n = items.length;
     const rows = Math.ceil(n / MONEY_PER_ROW);
     const base = Math.floor(n / rows), extra = n % rows;
-    let k = 0;
+    let k = 0, prevXs = null;
     for (let r = 0; r < rows; r++) {
       const count = base + (r < extra ? 1 : 0);
       const topY = RANGE.tierH0 + r * RANGE.tierDH + 0.07;
       const z = RANGE.tierZ0 - r * RANGE.tierDZ;
+      const xs = layoutRow(count, 2.4, prevXs);
+      prevXs = xs;
       for (let c = 0; c < count; c++) {
         const v = items[k++];
-        const x = (c - (count - 1) / 2) * 2.5;
+        const x = xs[c] * (RANGE.playerZ - z) / (RANGE.playerZ - RANGE.tierZ0);   // perspektiv: bakre rader bredere
         const parts = buildMoneyModel(v);
         const group = new THREE.Group();
         parts.model.position.y = 0.5 * MONEY_SCALE;
@@ -705,7 +725,7 @@
         group.position.set(x, topY, z);
         addEntity({
           type: 'money', value: v, correct: false, group: group, model: parts.model, ring: parts.ring,
-          faceMat: parts.faceMat, bodyMat: parts.bodyMat, bodyColor: parts.bodyColor, baseScale: MONEY_SCALE, baseY: 0.5 * MONEY_SCALE, hitR: 1.0,
+          faceMat: parts.faceMat, bodyMat: parts.bodyMat, bodyColor: parts.bodyColor, baseScale: MONEY_SCALE, baseY: 0.5 * MONEY_SCALE, hitR: 0.85,
           bubble: null, state: 'idle', t: 0, spawnT: -Math.random() * 0.5, phase: Math.random() * 6,
           selected: false, shakeT: 0, leaveT: 0, scale: 0
         });
@@ -866,7 +886,7 @@
   const particles = [];
   (function () {
     const geo = new THREE.BoxGeometry(0.14, 0.14, 0.14);
-    for (let i = 0; i < 120; i++) {
+    for (let i = 0; i < 260; i++) {
       const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xffffff }));
       m.visible = false; scene.add(m);
       particles.push({ m: m, vel: new THREE.Vector3(), life: 0, max: 1, active: false });
@@ -911,7 +931,7 @@
     }
   })();
   const _up = new THREE.Vector3(0, 1, 0);
-  function spawnTracer(a, b, color) {
+  function spawnTracer(a, b, color, opacity) {
     const tr = tracers.find(function (t) { return t.life <= 0; }) || tracers[0];
     const dir = new THREE.Vector3().subVectors(b, a);
     const len = dir.length();
@@ -919,15 +939,208 @@
     tr.m.scale.set(1, len, 1);
     tr.m.quaternion.setFromUnitVectors(_up, dir.normalize());
     tr.m.material.color.setHex(color || 0xffe066);
-    tr.m.material.opacity = 0.9; tr.m.visible = true; tr.life = 0.12;
+    tr.base = opacity || 0.9;
+    tr.m.material.opacity = tr.base; tr.m.visible = true; tr.life = 0.12;
   }
   function updateTracers(dt) {
     tracers.forEach(function (t) {
       if (t.life <= 0) return;
       t.life -= dt;
-      t.m.material.opacity = Math.max(0, t.life / 0.12) * 0.9;
+      t.m.material.opacity = Math.max(0, t.life / 0.12) * (t.base || 0.9);
       if (t.life <= 0) t.m.visible = false;
     });
+  }
+
+  /* ---------------- Våpeneffekter: prosjektiler, sprut (splat) og glitter ---------------- */
+  const RAINBOW = Weapons.RAINBOW;
+  function fxColors(spec) { return spec === 'rainbow' ? RAINBOW : spec; }
+  function pickOf(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+  let camShake = 0;
+  const _toCam = new THREE.Vector3();
+
+  const projectiles = [];
+  const _sphereGeo = new THREE.SphereGeometry(1, 14, 10);
+  const _octaGeo = new THREE.OctahedronGeometry(1);
+  const _coneGeo = new THREE.ConeGeometry(1, 2, 10);
+  function makeProjectile(fx) {
+    const g = new THREE.Group();
+    const sz = fx.psize;
+    const col = fx.pcolor === 'rainbow' ? 0xffffff : fx.pcolor;
+    function add(geo, material, sx, sy, sz2) { const m = new THREE.Mesh(geo, material); m.scale.set(sx, sy, sz2); g.add(m); return m; }
+    if (fx.proj === 'rocket') {
+      const nose = add(_coneGeo, new THREE.MeshBasicMaterial({ color: col }), sz * 0.8, sz * 1.6, sz * 0.8);
+      nose.rotation.x = Math.PI / 2;                         // spissen peker mot +z (retningen den flyr)
+      const flame = add(_coneGeo, new THREE.MeshBasicMaterial({ color: 0xff9a1a }), sz * 0.6, sz * 1.5, sz * 0.6);
+      flame.rotation.x = -Math.PI / 2; flame.position.z = -sz * 2.6;
+    } else if (fx.proj === 'orb') {
+      add(_sphereGeo, new THREE.MeshBasicMaterial({ color: col }), sz, sz, sz);
+      add(_sphereGeo, new THREE.MeshBasicMaterial({ color: fx.glow, transparent: true, opacity: 0.35, depthWrite: false }), sz * 2, sz * 2, sz * 2);
+    } else if (fx.proj === 'shard' || fx.proj === 'star') {
+      add(_octaGeo, new THREE.MeshBasicMaterial({ color: col }), sz, sz * 1.5, sz);
+    } else if (fx.proj === 'blob') {
+      add(_sphereGeo, new THREE.MeshPhongMaterial({ color: col, shininess: 120, specular: 0xffffff, emissive: 0x553300 }), sz, sz, sz);
+    } else {
+      add(_sphereGeo, new THREE.MeshBasicMaterial({ color: col }), sz, sz, sz);
+    }
+    return g;
+  }
+
+  function launchProjectile(a, b, kind) {
+    const w = currentWeapon, fx = w.fx;
+    const g = makeProjectile(fx);
+    g.position.copy(a);
+    g.lookAt(b);
+    scene.add(g);
+    projectiles.push({ g: g, a: a.clone(), b: b.clone(), t: 0, T: clamp(a.distanceTo(b) / 80, 0.08, 0.5), w: w, kind: kind, hue: Math.random() });
+  }
+
+  function updateProjectiles(dt) {
+    for (let i = projectiles.length - 1; i >= 0; i--) {
+      const p = projectiles[i], fx = p.w.fx;
+      p.t += dt;
+      const k = Math.min(1, p.t / p.T);
+      p.g.position.lerpVectors(p.a, p.b, k);
+      if (fx.proj === 'shard' || fx.proj === 'star') p.g.rotation.z += dt * 14;
+      if (fx.proj === 'blob') { const w = 1 + Math.sin(p.t * 60) * 0.18; p.g.scale.set(w, 1 / w, w); }
+      if (fx.pcolor === 'rainbow') p.g.children.forEach(function (m) { m.material.color.setHSL((p.hue + p.t * 3) % 1, 1, 0.6); });
+      const n = fx.trailN || 1;
+      for (let j = 0; j < n; j++) burst(p.g.position, fxColors(fx.trail), 1, 0.5, 0.6);
+      if (k >= 1) {
+        weaponImpact(p.w, p.b, p.kind);
+        scene.remove(p.g);
+        p.g.traverse(function (o) { if (o.material) o.material.dispose(); });
+        projectiles.splice(i, 1);
+      }
+    }
+  }
+
+  // Sprut: flate klatter som blir liggende en stund (gullkladd, appelsinjuice, frost, sot ...)
+  const splats = [];
+  const splatGeo = new THREE.PlaneGeometry(1, 1);
+  const splatTex = canvasTex(128, 128, function (ctx, w, h) {
+    ctx.fillStyle = '#ffffff';
+    function dot(x, y, r) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); }
+    dot(w / 2, h / 2, 34);
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * Math.PI * 2 + Math.random() * 0.4, d = 24 + Math.random() * 14;
+      dot(w / 2 + Math.cos(a) * d, h / 2 + Math.sin(a) * d, 12 + Math.random() * 10);
+    }
+    for (let i = 0; i < 12; i++) {
+      const a = Math.random() * Math.PI * 2, d = 46 + Math.random() * 14;
+      dot(w / 2 + Math.cos(a) * d, h / 2 + Math.sin(a) * d, 2 + Math.random() * 4);
+    }
+  });
+  (function () {
+    for (let i = 0; i < 16; i++) {
+      const m = new THREE.Mesh(splatGeo, new THREE.MeshBasicMaterial({ map: splatTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+      m.visible = false; scene.add(m);
+      splats.push({ m: m, life: 0, max: 1, active: false });
+    }
+  })();
+  function spawnSplat(pos, kind, spec) {
+    let sp = splats.find(function (x) { return !x.active; });
+    if (!sp) sp = splats.reduce(function (a, b) { return a.life / a.max > b.life / b.max ? a : b; });
+    sp.m.material.color.setHex(spec.color === 'rainbow' ? pickOf(RAINBOW) : spec.color);
+    sp.m.material.opacity = 1;
+    sp.m.visible = true; sp.active = true; sp.life = 0; sp.max = spec.life || 5;
+    // Flekker langt unna gjøres større så de synes
+    const dist = pos.distanceTo(camera.position);
+    const size = spec.size * rr(0.85, 1.2) * clamp(0.6 + dist * 0.12, 1, 3.2);
+    sp.m.scale.set(size, size, 1);
+    if (kind === 'ground') {
+      sp.m.rotation.set(-Math.PI / 2, 0, rr(0, 6.28));
+      sp.m.position.set(pos.x, 0.04 + Math.random() * 0.01, pos.z);
+    } else {
+      sp.m.position.copy(pos);
+      sp.m.lookAt(camera.position);
+      sp.m.position.addScaledVector(_toCam.subVectors(camera.position, pos).normalize(), 0.12);
+      sp.m.rotateZ(rr(0, 6.28));
+    }
+  }
+  function updateSplats(dt) {
+    for (let i = 0; i < splats.length; i++) {
+      const sp = splats[i];
+      if (!sp.active) continue;
+      sp.life += dt;
+      const f = sp.life / sp.max;
+      sp.m.material.opacity = f > 0.7 ? Math.max(0, 1 - (f - 0.7) / 0.3) : 1;
+      if (f >= 1) { sp.active = false; sp.m.visible = false; }
+    }
+  }
+  function clearSplats() { splats.forEach(function (sp) { sp.active = false; sp.m.visible = false; }); }
+
+  function weaponImpact(w, pos, kind) {
+    const fx = w.fx;
+    if (kind === 'none') return;
+    burst(pos, fxColors(fx.impact), fx.n, fx.speed, fx.up);
+    if (fx.splat) spawnSplat(pos, kind, fx.splat);
+    if (fx.shake) camShake = Math.max(camShake, fx.shake);
+  }
+
+  function muzzleFx(pos) {
+    const fx = currentWeapon.fx;
+    burst(pos, fxColors(fx.muzzle), 5, 1.2, 1.6);
+    if (fx.proj === 'rocket') burst(pos, [0x999999, 0x777777], 4, 0.8, 0.8);
+    if (fx.shake) camShake = Math.max(camShake, fx.shake * 0.6);
+    muzzleFlash.material.color.setHex(Array.isArray(fx.muzzle) ? pickOf(fx.muzzle) : currentWeapon.flash);
+    muzzleFlash.scale.setScalar(0.8 + fx.kick * 0.5);
+  }
+
+  function fireFx(muz, end, kind) {
+    const fx = currentWeapon.fx;
+    if (fx.tracer > 0) spawnTracer(muz, end, Weapons.tracerColor(currentWeapon), fx.tracer);
+    launchProjectile(muz, end, kind);
+    muzzleFx(muz);
+  }
+
+  // Glitter og animerte deler på selve våpenet (i våpen-scenen)
+  const sparkles = [];
+  const sparkleGroup = new THREE.Group();
+  gunScene.add(sparkleGroup);
+  (function () {
+    const geo = new THREE.OctahedronGeometry(1);
+    for (let i = 0; i < 24; i++) {
+      const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xffffff }));
+      m.visible = false; sparkleGroup.add(m);
+      sparkles.push({ m: m, life: 0, max: 1, active: false, base: 0.03 });
+    }
+  })();
+  let sparkleAcc = 0, fxTime = 0;
+  function clearSparkles() { sparkles.forEach(function (sp) { sp.active = false; sp.m.visible = false; }); sparkleAcc = 0; }
+  function updateSparkles(dt) {
+    sparkleGroup.position.copy(gun.position);
+    sparkleGroup.rotation.copy(gun.rotation);
+    sparkleGroup.scale.copy(gun.scale);
+    const spec = currentWeapon.fx.sparkle;
+    if (spec) {
+      sparkleAcc += dt * spec.rate;
+      while (sparkleAcc >= 1) {
+        sparkleAcc -= 1;
+        const sp = sparkles.find(function (x) { return !x.active; });
+        if (!sp) break;
+        sp.active = true; sp.life = 0; sp.max = rr(0.4, 0.8); sp.base = rr(0.025, 0.06);
+        sp.m.position.set(rr(-0.13, 0.13), rr(-0.12, 0.2), rr(-0.75, 0.1));
+        sp.m.material.color.setHex(pickOf(fxColors(spec.colors)));
+        sp.m.rotation.set(rr(0, 3), rr(0, 3), rr(0, 3));
+        sp.m.visible = true;
+      }
+    }
+    for (let i = 0; i < sparkles.length; i++) {
+      const sp = sparkles[i];
+      if (!sp.active) continue;
+      sp.life += dt;
+      const f = sp.life / sp.max;
+      sp.m.scale.setScalar(Math.max(0.0001, sp.base * Math.sin(Math.PI * Math.min(1, f))));
+      sp.m.rotation.y += dt * 6;
+      if (f >= 1) { sp.active = false; sp.m.visible = false; }
+    }
+  }
+  function updateGunAnim(dt) {
+    fxTime += dt;
+    const spins = gun.userData.spin || [];
+    for (let i = 0; i < spins.length; i++) spins[i].rotation[spins[i].userData.spin.axis] += spins[i].userData.spin.speed * dt;
+    const gl = currentWeapon.fx.glint, mats = gun.userData.glint || [];
+    if (gl) for (let i = 0; i < mats.length; i++) { mats[i].emissive.setHex(gl.color); mats[i].emissiveIntensity = 0.1 + 0.28 * (0.5 + 0.5 * Math.sin(fxTime * 5)); }
   }
 
   /* ------------------------------------------------------------------ */
@@ -946,9 +1159,8 @@
     if (!Store.owns(id)) id = 'ball';
     currentWeapon = Weapons.byId(id);
     muzzleFlash = Weapons.build(gun, id);
+    clearSparkles();
     Store.setWeapon(id);
-    $('weaponIcon').textContent = currentWeapon.icon;
-    $('weaponName').textContent = currentWeapon.name;
     $('btnWeapon').textContent = currentWeapon.icon;
     Menu.refresh();
     if (announce) toast(currentWeapon.icon + ' ' + currentWeapon.name, 'info', 1200);
@@ -1022,6 +1234,12 @@
     camera.position.set(player.x, EYE + player.y + bob, player.z);
     camera.rotation.y = player.yaw;
     camera.rotation.x = player.pitch;
+    if (camShake > 0) {
+      camShake = Math.max(0, camShake - dt * 1.2);
+      camera.position.x += (Math.random() - 0.5) * camShake * 0.4;
+      camera.position.y += (Math.random() - 0.5) * camShake * 0.4;
+      camera.rotation.z = (Math.random() - 0.5) * camShake * 0.08;
+    } else camera.rotation.z = 0;
 
     gunKick *= Math.exp(-11 * dt);
     gun.position.set(0.3 + Math.sin(bobT * 0.5) * 0.012 * moveAmount,
@@ -1045,12 +1263,42 @@
     if (t < 0) t = -b + s;
     return t > 0 ? t : null;
   }
+  // Trær: tynn stamme nederst, bredere grankrone høyere opp (ikke en stor usynlig sylinder)
+  function treeRadiusAt(ob, y) {
+    const s = ob.s;
+    if (y < 0 || y > 5.6 * s) return 0;
+    if (y < 1.3 * s) return 0.42 * s;
+    return Math.max(0.42 * s, 1.75 * s * (1 - (y - 1.3 * s) / (4.4 * s)));
+  }
+  function rayTree(o, d, ob) {
+    const a = d.x * d.x + d.z * d.z;
+    if (a < 1e-8) return null;
+    const R = 1.75 * ob.s;
+    const ox = o.x - ob.x, oz = o.z - ob.z;
+    const b = 2 * (ox * d.x + oz * d.z);
+    const c = ox * ox + oz * oz - R * R;
+    const disc = b * b - 4 * a * c;
+    if (disc < 0) return null;
+    const sq = Math.sqrt(disc);
+    let t1 = (-b - sq) / (2 * a);
+    const t2 = (-b + sq) / (2 * a);
+    if (t2 <= 0) return null;
+    t1 = Math.max(t1, 0.01);
+    const steps = 24;
+    for (let i = 0; i <= steps; i++) {
+      const t = t1 + (t2 - t1) * i / steps;
+      if (Math.hypot(ox + d.x * t, oz + d.z * t) < treeRadiusAt(ob, o.y + d.y * t)) return t;
+    }
+    return null;
+  }
   function rayCylinder(o, d, ob) {
+    if (ob.shape === 'tree') return rayTree(o, d, ob);
     const a = d.x * d.x + d.z * d.z;
     if (a < 1e-8) return null;
     const ox = o.x - ob.x, oz = o.z - ob.z;
     const b = 2 * (ox * d.x + oz * d.z);
-    const c = ox * ox + oz * oz - ob.r * ob.r;
+    const R = ob.br || ob.r;
+    const c = ox * ox + oz * oz - R * R;
     if (c < 0) return null;
     const disc = b * b - 4 * a * c;
     if (disc < 0) return null;
@@ -1066,7 +1314,7 @@
     let spheres;
     if (e.type === 'sheep') {
       const br = Math.max(0.55, e.bubble.sprite.scale.x * e.group.scale.x * 0.3);
-      spheres = [[p.x, 1.0, p.z, 1.2], [p.x, 2.35, p.z, br]];
+      spheres = [[p.x, 1.0, p.z, 1.3], [p.x, 2.35, p.z, br]];
     } else {
       spheres = [[p.x, p.y + e.model.position.y, p.z, e.hitR || 0.62]];   // appelsin (litt raus treffflate)
     }
@@ -1094,7 +1342,7 @@
     if (cooldown > 0) return;
     cooldown = 0.25;
     Sfx.shoot(currentWeapon.sfx);
-    gunKick = 1; flashT = 0.06; muzzleFlash.visible = true;
+    gunKick = currentWeapon.fx.kick; flashT = 0.06; muzzleFlash.visible = true;
 
     camera.updateMatrixWorld();
     _o.copy(camera.position);
@@ -1126,7 +1374,7 @@
 
     _end.copy(_o).addScaledVector(_d, Math.min(best.t, 70));
     _muz.set(0.3, -0.22, -1.1).applyMatrix4(camera.matrixWorld);
-    spawnTracer(_muz, _end, Weapons.tracerColor(currentWeapon));
+    fireFx(_muz, _end, best.kind);
 
     if (best.kind === 'ground' || best.kind === 'obstacle') {
       burst(_end, [0x8a6b3f, 0x6f8f46, 0xb59a6a], 5, 1.4, 2.2);
@@ -1153,6 +1401,7 @@
   let score = 0, mistakes = 0, taskMistakes = 0, playTime = 0, transitionT = 0;
   let taskTime = 0;      // sekunder brukt på nåværende oppgave (teller ikke i pause/overgang)
   let results = [];      // ett resultat per løste oppgave
+  let roundNew = [];     // våpen vunnet i denne runden
 
   const GOOD = ['Riktig! 🎉', 'Supert, Leo! ⭐', 'Bullseye! 🎯', 'Helt rått! 💪', 'Du er en mattehelt! 🦸', 'Perfekt! 👏', 'Kjempebra! 🌟'];
   const BAD = ['Æsj, feil sau! Prøv igjen.', 'Nesten! Regn en gang til.', 'Bæ-bæ! Det var ikke riktig.', 'Ikke den! Tenk litt til.'];
@@ -1214,6 +1463,8 @@
 
   function loadTask(i) {
     clearEntities();
+    clearSplats();
+    cooldown = 0;
     taskIdx = i;
     task = tasks[i];
     taskMistakes = 0;
@@ -1221,6 +1472,7 @@
     state = 'playing';
     $('problemHint').textContent = task.hint;
     $('timerLimit').textContent = '🎁 ' + task.limit + ' s';
+    if (task.kind === 'sheep' && task.ordinal === 0) { const ti0 = typeInfo(task.type); toast(ti0.icon + ' ' + ti0.name + '!', 'info', 1400); }
     if (task.kind === 'sheep') {
       if (rangeMode) {   // tilbake fra skytebanen til beitet
         player.x = SPAWN.x; player.z = SPAWN.z; player.yaw = 0; player.pitch = 0; player.vx = player.vz = 0;
@@ -1267,6 +1519,19 @@
     if (taskMistakes >= need) { showHints(); }
   }
 
+  // Når alle oppgavene av en type er løst: perfekt og raskt gir våpenet med en gang (huskes for resten av spillet)
+  function checkTypePrize(type) {
+    const rs = results.filter(function (r) { return r.type === type; });
+    if (rs.length < MathGen.PER_TYPE) return null;
+    const bad = rs.some(function (r) { return r.mistakes > 0 || !r.inTime; });
+    if (bad) return null;
+    const w = Weapons.forType(type);
+    if (!w || !Store.unlock(w.id)) return null;
+    roundNew.push(w);
+    equipWeapon(w.id);
+    return w;
+  }
+
   function solved(entitiesHit) {
     const sc = MathGen.scoreTask(task, taskMistakes, taskTime);
     score += sc.total;
@@ -1274,6 +1539,7 @@
       type: task.type, level: task.level, mistakes: taskMistakes, time: taskTime, limit: task.limit,
       score: sc.total, perfect: sc.perfect, inTime: sc.inTime
     });
+    const prizeW = checkTypePrize(task.type);
     $('score').textContent = String(score);
     state = 'transition';
     transitionT = 1.9;
@@ -1281,7 +1547,9 @@
     Sfx.correct();
     Sfx.happyBleat();
     toast(GOOD[Math.floor(Math.random() * GOOD.length)] + '  ' + (sc.total >= 0 ? '+' : '') + sc.total + ' poeng\n' +
-      'Nøyaktig ' + sc.accuracy + '  ·  Fart +' + sc.speed + '  ·  ' + taskTime.toFixed(1) + ' s', 'good', 2200);
+      'Nøyaktig ' + sc.accuracy + '  ·  Fart +' + sc.speed + '  ·  ' + taskTime.toFixed(1) + ' s' +
+      (prizeW ? '\n🎁 NYTT VÅPEN: ' + prizeW.icon + ' ' + prizeW.name + '!' : ''), 'good', prizeW ? 3800 : 2200);
+    if (prizeW) { Sfx.fanfare(); burst(new THREE.Vector3(player.x, 2.4, player.z - 2), CONFETTI, 40, 5, 7); }
     entities.forEach(function (e) {
       if (entitiesHit.indexOf(e) !== -1) {
         e.state = 'celebrate'; e.celT = 0; e.vy = 4.5;
@@ -1355,9 +1623,7 @@
     hudT = 0;
     $('timerText').textContent = '⏱ ' + taskTime.toFixed(1) + ' s';
     $('timerFill').style.width = (clamp(taskTime / (2 * task.limit), 0, 1) * 100) + '%';
-    $('timerChip').classList.toggle('over', taskTime > task.limit);
-    const sc = MathGen.scoreTask(task, taskMistakes, taskTime);
-    $('timerPts').textContent = (sc.total >= 0 ? '+' : '') + sc.total + ' p hvis riktig nå';
+    $('statsLeft').classList.toggle('over', taskTime > task.limit);
   }
 
   /* ---------------- Start / slutt ---------------- */
@@ -1367,7 +1633,7 @@
     Sfx.init();
     Menu.closeWeapons();
     tasks = MathGen.makeRound(Menu.selectedTypes());
-    score = 0; mistakes = 0; playTime = 0; results = [];
+    score = 0; mistakes = 0; playTime = 0; results = []; roundNew = [];
     player.x = SPAWN.x; player.z = SPAWN.z; player.yaw = 0; player.pitch = 0; player.vx = player.vz = 0; player.y = 0;
     $('qtotal').textContent = String(tasks.length);
     $('menu').classList.add('hidden');
@@ -1376,6 +1642,25 @@
     $('hud').classList.remove('hidden');
     loadTask(0);
     if (touchMode) $('touch').classList.remove('hidden'); else requestLock();
+  }
+
+  function toggleSound() {
+    const muted = Sfx.toggleMute();
+    $('pauseMute').textContent = muted ? '🔇 Lyd av' : '🔊 Lyd på';
+    if (state === 'playing' || state === 'transition') toast(muted ? '🔇 Lyd av' : '🔊 Lyd på', 'info', 900);
+  }
+
+  // Avbryter runden og går tilbake til startsiden
+  function abortToMenu() {
+    if (document.pointerLockElement) document.exitPointerLock();
+    Menu.closeWeapons();
+    setRangeMode(false);
+    targetGroup.visible = false;
+    clearEntities();
+    clearSplats();
+    resetTouch();
+    task = null;
+    showMenu();
   }
 
   function showMenu() {
@@ -1416,7 +1701,7 @@
       const slow = rs.filter(function (r) { return !r.inTime; }).length;
       let prize;
       if (rs.length === MathGen.PER_TYPE && mist === 0 && slow === 0) {
-        if (Store.unlock(w.id)) { prize = { state: 'new' }; newWeapons.push(w); }
+        if (roundNew.indexOf(w) !== -1) { prize = { state: 'new' }; newWeapons.push(w); }
         else prize = { state: 'owned' };
       } else {
         const reasons = [];
@@ -1426,7 +1711,6 @@
       }
       rows.push({ type: type, score: sc, newHigh: newHigh, prize: prize, weapon: w });
     });
-    if (newWeapons.length) equipWeapon(newWeapons[newWeapons.length - 1].id);
 
     const total = results.reduce(function (sum, r) { return sum + r.score; }, 0);
     Menu.renderFinish({
@@ -1490,16 +1774,15 @@
   $('toMenuBtn').addEventListener('click', showMenu);
   $('finishWeapons').addEventListener('click', function () { Menu.openWeapons(); });
   $('pauseWeapons').addEventListener('click', function (e) { e.stopPropagation(); Menu.openWeapons(); });
+  $('pauseMenu').addEventListener('click', function (e) { e.stopPropagation(); abortToMenu(); });
+  $('pauseMute').addEventListener('click', function (e) { e.stopPropagation(); toggleSound(); });
 
   /* ---------------- Input ---------------- */
   window.addEventListener('keydown', function (e) {
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].indexOf(e.code) !== -1) e.preventDefault();
     if (e.repeat) { keys[e.code] = true; return; }
     keys[e.code] = true;
-    if (e.code === 'KeyM') {
-      const muted = Sfx.toggleMute();
-      $('muteHint').textContent = (muted ? '🔇' : '🔊') + ' M';
-    }
+    if (e.code === 'KeyM') toggleSound();
     if (e.code === 'KeyF' && (state === 'playing' || state === 'transition')) shoot();
     if (state === 'playing' || state === 'transition') {
       if (e.code === 'KeyQ') cycleWeapon(-1);
@@ -1524,7 +1807,7 @@
   canvas.addEventListener('mousedown', function (e) {
     if (e.button !== 0) return;
     if (state === 'playing' || state === 'transition') {
-      if (document.pointerLockElement !== canvas && !fallbackMode) { requestLock(); return; }
+      if (document.pointerLockElement !== canvas && !fallbackMode) requestLock();   // skyt likevel – ikke svelg klikket
       shoot();
     }
   });
@@ -1535,11 +1818,11 @@
   const touchEl = $('touch');
   const JOY_R = 56;
   let joyId = null, joyOx = 0, joyOy = 0;
-  let lookId = null, lookLast = null, lookStart = null;
+  let lookId = null, lookLast = null, lookStart = null, joyStart = null;
   const btnTouches = {}; // touch-id -> knappeelement
 
   function resetTouch() {
-    joyId = null; lookId = null; lookLast = null; lookStart = null;
+    joyId = null; lookId = null; lookLast = null; lookStart = null; joyStart = null;
     touchMove.x = 0; touchMove.y = 0; touchJump = false;
     for (const id in btnTouches) { btnTouches[id].classList.remove('down'); delete btnTouches[id]; }
     $('joyBase').style.display = 'none';
@@ -1575,14 +1858,11 @@
         else if (btn.id === 'btnJump') touchJump = true;
         else if (btn.id === 'btnWeapon') cycleWeapon(1);
         else if (btn.id === 'btnPause') { resetTouch(); pauseGame(); return; }
-        else if (btn.id === 'btnMute') {
-          const muted = Sfx.toggleMute();
-          btn.textContent = muted ? '🔇' : '🔊';
-        }
         continue;
       }
       if (t.clientX < window.innerWidth * 0.42 && joyId === null) {
         joyId = t.identifier; joyOx = t.clientX; joyOy = t.clientY;
+        joyStart = { t: performance.now(), moved: 0 };
         const base = $('joyBase');
         base.style.left = joyOx + 'px'; base.style.top = joyOy + 'px'; base.style.display = 'block';
         $('joyKnob').style.transform = 'translate(0px, 0px)';
@@ -1603,6 +1883,7 @@
       if (t) {
         let dx = t.clientX - joyOx, dy = t.clientY - joyOy;
         const d = Math.hypot(dx, dy);
+        if (joyStart) joyStart.moved = Math.max(joyStart.moved, d);
         if (d > JOY_R) { dx = dx / d * JOY_R; dy = dy / d * JOY_R; }
         touchMove.x = dx / JOY_R; touchMove.y = dy / JOY_R;
         $('joyKnob').style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
@@ -1631,12 +1912,15 @@
         delete btnTouches[t.identifier];
       }
       if (t.identifier === joyId) {
+        // Kort trykk uten å dra = skyt der man trykket (også på venstre side)
+        if (e.type === 'touchend' && joyStart && joyStart.moved < 22 && performance.now() - joyStart.t < 450) tapShoot(t.clientX, t.clientY);
+        joyStart = null;
         joyId = null; touchMove.x = 0; touchMove.y = 0;
         $('joyBase').style.display = 'none'; $('joyHint').style.display = '';
       }
       if (t.identifier === lookId) {
         // Kort trykk uten å dra = skyt der man trykket
-        if (e.type === 'touchend' && lookStart && lookStart.moved < 14 && performance.now() - lookStart.t < 320) {
+        if (e.type === 'touchend' && lookStart && lookStart.moved < 24 && performance.now() - lookStart.t < 450) {
           tapShoot(t.clientX, t.clientY);
         }
         lookId = null; lookStart = null; lookLast = null;
@@ -1692,6 +1976,9 @@
     updateEntities(dt);
     updateParticles(dt);
     updateTracers(dt);
+    updateProjectiles(dt);
+    updateSplats(dt);
+    if (state !== 'menu' && state !== 'finished') { updateSparkles(dt); updateGunAnim(dt); }
 
     if (state === 'transition') {
       transitionT -= dt;

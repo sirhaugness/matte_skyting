@@ -9,10 +9,10 @@ Spillet ligger også på GitHub Pages (se repoet).
 
 ## Spille på iPad (eller mobil/nettbrett)
 Åpne adressen til GitHub Pages i Safari, eller kjør `start-server.bat` på PC-en og skriv inn adressen som vises (samme wifi). Hold iPaden på tvers.
-**Berøringsstyring:** venstre tommel (flytende joystick) går, dra på høyre side for å se deg rundt, trykk på en sau/appelsin/mynt/blink for å skyte rett på den. SKYT skyter rett frem, ⬆ hopper, 🔫 bytter våpen, ⏸ pause, 🔊 lyd.
+**Berøringsstyring:** venstre tommel (flytende joystick) går, dra på høyre side for å se deg rundt, trykk på en sau/appelsin/mynt/blink for å skyte rett på den (virker også på venstre side). SKYT skyter rett frem, ⬆ hopper, 🔫 bytter våpen, ⏸ pause (med Meny, Våpen og Lyd).
 
 ## Oppgavetyper
-Velges på startsiden (minst én). Hver type gir 5 oppgaver per runde med økende vanskelighet.
+Velges på startsiden (minst én). Hver valgte type er en blokk med 5 oppgaver med økende vanskelighet (typene kommer i tilfeldig rekkefølge).
 
 | Type | Hva |
 |---|---|
@@ -30,10 +30,16 @@ Per oppgave, maks 100 (maks 500 per type i en runde):
 ## Våpen (premier)
 Hver oppgavetype har et våpen som premie: Solstråle (Pluss), Isblaster (Minus), Rakettkaster (Gange), Appelsinkanon (Dele), Regnbuekanon (Tallmønster), Gullpistolen (Penger).
 **Krav:** alle 5 oppgavene av typen riktig første gang (0 feil) **og** hver innenfor tidsgrensen.
+Våpenet vinnes **med en gang** blokken er ferdig, velges automatisk, brukes i de neste oppgavene og huskes (lagres i nettleseren) til neste gang.
+
+Hvert våpen har egne effekter: prosjektiler med spor, sprut som blir liggende på bakken (f.eks. gullkladd fra Gullpistolen, appelsinjuice, frost, sot), kameraristing for raketten, og glitter/glød og snurrende deler på selve våpenet.
 
 Tidsgrenser (sekunder, nivå 1 / 2 / 3): Pluss 9/12/18, Minus 10/13/20, Gange 8/10/12, Tallmønster 12/15/18, Dele 8 + 1,5 × svaret, Penger 10 + 3 × antall penger i løsningen + 2 × nivå.
 
 Velg våpen med **🔫-knappen** på startsiden, i pausemenyen og på sluttskjermen, eller i spillet med **Q/E** eller tallene **1–7** (🔫-knappen på berøring).
+
+## Tilbake til startmenyen
+Trykk **Esc** (PC) eller **⏸** (berøring) og velg **🏠 Meny**. Pausemenyen har også Fortsett, Våpen og Lyd.
 
 ## Styring (PC)
 WASD gå, mus sikt, klikk skyt, mellomrom hopp, Q/E bytt våpen, M lyd av/på, Esc/P pause.

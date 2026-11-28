@@ -1,6 +1,6 @@
 /* Mattegenerator for 4. trinn.
  * Oppgavetyper: Pluss, Minus, Gange, Dele (appelsiner), Tallmønster og Penger.
- * Hver type får PER_TYPE oppgaver per runde, med økende vanskelighet.
+ * Hver type får en blokk med PER_TYPE oppgaver per runde, med økende vanskelighet.
  * Hver oppgave har en tidsgrense (for våpenpremie) og en "par"-tid (full fartsbonus).
  */
 (function (root) {
@@ -210,24 +210,21 @@
     };
   }
 
-  // En runde = PER_TYPE oppgaver av hver valgte type, blandet, med økende vanskelighet.
+  // En runde = én blokk med PER_TYPE oppgaver for hver valgte type (typene i tilfeldig rekkefølge).
+  // Vanskeligheten øker innen hver blokk. Våpenpremie kan dermed vinnes etter hver blokk og brukes videre.
   function makeRound(types) {
     types = (types && types.length ? types : TYPE_IDS).filter(function (t) { return GENERATORS[t]; });
     if (!types.length) types = TYPE_IDS.slice();
     const tasks = [];
-    const lastText = {};
-    let prev = null;
-    for (let i = 0; i < PER_TYPE; i++) {
-      let order = shuffle(types);
-      if (order.length > 1 && order[0] === prev) order.push(order.shift());
-      order.forEach(function (type) {
+    shuffle(types).forEach(function (type) {
+      let lastText = '';
+      for (let i = 0; i < PER_TYPE; i++) {
         let t, guard = 0;
-        do { t = makeTask(i, type); } while (t.text === lastText[type] && guard++ < 10);
-        lastText[type] = t.text;
+        do { t = makeTask(i, type); } while (t.text === lastText && guard++ < 10);
+        lastText = t.text;
         tasks.push(t);
-      });
-      prev = order[order.length - 1];
-    }
+      }
+    });
     return tasks;
   }
 
