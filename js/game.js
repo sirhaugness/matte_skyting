@@ -1434,6 +1434,8 @@
     if (fx.shake) camShake = Math.max(camShake, fx.shake * 0.6);
     muzzleFlash.material.color.setHex(Array.isArray(fx.muzzle) ? pickOf(fx.muzzle) : currentWeapon.flash);
     muzzleFlash.scale.setScalar(0.8 + fx.kick * 0.5);
+    muzzleFlash.rotation.z = Math.random() * 6.28;
+    muzzleLight.color.copy(muzzleFlash.material.color);
   }
 
   function fireFx(muz, end, kind) {
@@ -1487,6 +1489,10 @@
   }
   function updateGunAnim(dt) {
     fxTime += dt;
+    Weapons.animate(gun, fxTime, gunKick);
+    // Lys fra munningen mens blinken vises (lyset finnes alltid, så lysoppsettet aldri endres)
+    muzzleLight.intensity = flashT > 0 ? 2.6 : 0;
+    if (muzzleFlash) { muzzleLight.position.copy(muzzleFlash.position); gun.localToWorld(muzzleLight.position); }
     const spins = gun.userData.spin || [];
     for (let i = 0; i < spins.length; i++) spins[i].rotation[spins[i].userData.spin.axis] += spins[i].userData.spin.speed * dt;
     const gl = currentWeapon.fx.glint, mats = gun.userData.glint || [];
@@ -1498,10 +1504,17 @@
   /* ------------------------------------------------------------------ */
   const gun = new THREE.Group();
   let muzzleFlash;
-  gunScene.add(new THREE.AmbientLight(0xffffff, 0.85));
-  (function () { const dl = new THREE.DirectionalLight(0xffffff, 0.7); dl.position.set(1, 2, 1); gunScene.add(dl); })();
-  gun.scale.setScalar(0.62);
-  gun.position.set(0.3, -0.27, -0.65); gun.rotation.y = 0.07;
+  // Belysning av våpenet: himmel/bakke-lys, varmt hovedlys, kjølig kantlys bakfra og lys fra munningen
+  gunScene.add(new THREE.HemisphereLight(0xdcecff, 0x7a6248, 0.4));
+  (function () {
+    const key = new THREE.DirectionalLight(0xfff0d8, 0.8); key.position.set(1.5, 2.2, 1.2); gunScene.add(key);
+    const rim = new THREE.DirectionalLight(0x9cc8ff, 0.55); rim.position.set(-2, 1.2, -1.6); gunScene.add(rim);
+    const fill = new THREE.DirectionalLight(0xffffff, 0.12); fill.position.set(-1, -0.5, 1.5); gunScene.add(fill);
+  })();
+  const muzzleLight = new THREE.PointLight(0xffffff, 0, 1.6, 2);
+  gunScene.add(muzzleLight);
+  gun.scale.setScalar(0.8);
+  gun.position.set(0.27, -0.24, -0.66); gun.rotation.y = 0.07;
   gunScene.add(gun);
 
   let currentWeapon = Weapons.byId(Store.getWeapon());
@@ -1593,10 +1606,11 @@
     } else camera.rotation.z = 0;
 
     gunKick *= Math.exp(-11 * dt);
-    gun.position.set(0.3 + Math.sin(bobT * 0.5) * 0.012 * moveAmount,
-      -0.27 + Math.abs(Math.sin(bobT)) * 0.012 * moveAmount - gunKick * 0.02,
+    gun.position.set(0.27 + Math.sin(bobT * 0.5) * 0.012 * moveAmount,
+      -0.24 + Math.abs(Math.sin(bobT)) * 0.012 * moveAmount - gunKick * 0.02,
       -0.65 + gunKick * 0.08);
     gun.rotation.x = gunKick * 0.22;
+    if (window.__gunPose) { const gp = window.__gunPose; gun.position.set(gp.p[0], gp.p[1], gp.p[2]); gun.rotation.set(gp.r[0], gp.r[1], gp.r[2]); gun.scale.setScalar(gp.s); }   // testverktøy
     if (flashT > 0) { flashT -= dt; muzzleFlash.visible = flashT > 0; }
   }
 
@@ -2431,6 +2445,9 @@
 
   /* Testkrok (brukes bare til automatisk testing) */
   window.__leo = {
+    get gun() { return gun; },
+    get flash() { return muzzleFlash; },
+    holdFlash: function () { flashT = 99; muzzleFlash.visible = true; },
     get state() { return state; },
     get task() { return task; },
     get entities() { return entities; },
