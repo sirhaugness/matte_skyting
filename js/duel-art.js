@@ -15,6 +15,32 @@
 
   /* ---------------- Bakgrunn ---------------- */
   function scene() {
+    const R = seeded(77);
+    const lerp = function (pts, y) {   // kantlinje (x som funksjon av y) langs polygonet
+      for (let i = 1; i < pts.length; i++) if (y <= pts[i][1]) { const a = pts[i - 1], b = pts[i], t = (y - a[1]) / (b[1] - a[1]); return a[0] + (b[0] - a[0]) * t; }
+      return pts[pts.length - 1][0];
+    };
+    const leftEdge = [[184, 592], [250, 690], [330, 780], [450, 900]], rightEdge = [[1100, 592], [1052, 690], [1000, 760], [930, 900]];
+    let strata = '';
+    for (let y = 610; y < 890; y += 19 + R() * 6) {
+      const xl = lerp(leftEdge, y) + 8, xr = lerp(rightEdge, y) - 8;
+      let d = 'M' + f(xl) + ' ' + f(y), x = xl;
+      while (x < xr) { const dx = 50 + R() * 70, nx = Math.min(xr, x + dx); d += ' Q' + f((x + nx) / 2) + ' ' + f(y + (R() - 0.5) * 9) + ' ' + f(nx) + ' ' + f(y + (R() - 0.5) * 5); x = nx; }
+      strata += '<path d="' + d + '" stroke="#2f5b92" stroke-width="2.5" fill="none" opacity="0.2" stroke-linecap="round"/>' +
+                '<path d="' + d + '" stroke="#ffffff" stroke-width="1.6" fill="none" opacity="0.16" transform="translate(0 3.5)" stroke-linecap="round"/>';
+    }
+    let speck = '';
+    for (let i = 0; i < 170; i++) {
+      const y = 563 + R() * 27, xl = 150 + (y - 560) * 1.06, xr = 1130 - (y - 560) * 0.94, x = xl + 10 + R() * (xr - xl - 20);
+      speck += '<circle cx="' + f(x) + '" cy="' + f(y) + '" r="' + f(0.7 + R() * 1.4) + '" fill="' + (R() < 0.5 ? '#ffffff' : '#a9c6e6') + '" opacity="' + f(0.55 + R() * 0.4) + '"/>';
+    }
+    let striae = '';
+    [[-10, 92, 250], [70, 158, 376], [1000, 1122, 170], [1110, 1208, 356], [1190, 1300, 284]].forEach(function (p) {
+      for (let i = 0; i < 7; i++) {
+        const x = p[0] + 8 + R() * (p[1] - p[0] - 16), top = p[2] + 30 + R() * 140;
+        striae += '<path d="M' + f(x) + ' 640 L' + f(x + (R() - 0.5) * 6) + ' ' + f(top) + '" stroke="#ffffff" stroke-width="2" opacity="' + f(0.1 + R() * 0.12) + '" fill="none" stroke-linecap="round"/>';
+      }
+    });
     return `
 <defs>
   <linearGradient id="dSky" x1="0" y1="0" x2="0" y2="1">
@@ -45,6 +71,7 @@
   <path d="M1110 640 L1112 420 Q1122 360 1158 356 Q1196 362 1204 420 L1208 640 Z"/>
   <path d="M1190 640 L1194 360 Q1204 290 1250 284 Q1296 292 1300 360 L1304 640 Z"/>
 </g>
+<g opacity="0.55">${striae}</g>
 <g opacity="0.8" fill="#8ac0de">
   <path d="M250 640 L270 560 L330 590 L380 530 L450 600 L520 640 Z"/>
   <path d="M760 640 L800 570 L850 600 L920 540 L990 620 L1010 640 Z"/>
@@ -88,6 +115,8 @@
   </g>
   <path d="M150 560 L184 592" stroke="#ffffff" stroke-width="3"/><path d="M1130 560 L1100 592" stroke="#ffffff" stroke-width="3"/>
 </g>
+<g>${strata}</g>
+<g>${speck}</g>
 <rect x="-600" y="600" width="2480" height="330" fill="url(#dMist)"/>
 `;
   }
@@ -109,6 +138,16 @@
       const bend = (R() - 0.5) * 18;
       spikes += `<path d="M${f(x0 - w)} ${f(yr)} Q${f(x0 - w * 0.3 + bend)} ${f(midY)} ${f(tipX)} ${f(tipY)} Q${f(x0 + w * 0.5 + bend)} ${f(midY)} ${f(x0 + w)} ${f(yr)} Z" fill="${cols[i % 4]}" stroke="#6a4a1c" stroke-width="3" stroke-linejoin="round"/>`;
     }
+    let ribs = '', strands = '', knit = '';
+    for (let i = 0; i < 12; i++) ribs += '<path d="M' + f(-30 + i * 6.2) + ' -96 L' + f(-31 + i * 6.3) + ' -82" stroke="#a82e2b" stroke-width="2.4" opacity="0.55" stroke-linecap="round"/>';
+    for (let i = 0; i < 26; i++) {
+      const x = -26 + R() * 62, y = -138 + R() * 46;
+      knit += '<path d="M' + f(x) + ' ' + f(y) + ' q4 -3 8 0" stroke="#a82e2b" stroke-width="2" fill="none" opacity="0.28" stroke-linecap="round"/>';
+    }
+    for (let i = 0; i < 22; i++) {
+      const x = -34 + R() * 70, y0 = -62 - R() * 8, len = 22 + R() * 46;
+      strands += '<path d="M' + f(x) + ' ' + f(y0) + ' q' + f((R() - 0.5) * 12) + ' ' + f(-len * 0.5) + ' ' + f((R() - 0.5) * 16) + ' ' + f(-len) + '" stroke="' + (R() < 0.5 ? '#f5d98a' : '#8a6420') + '" stroke-width="1.8" fill="none" opacity="0.55" stroke-linecap="round"/>';
+    }
     return `
 <ellipse cx="0" cy="5" rx="64" ry="10" fill="rgba(15,40,80,0.28)"/>
 <g id="leoBody">
@@ -124,6 +163,8 @@
   <!-- genser -->
   <path d="M-36 -82 Q-42 -128 -22 -140 L28 -140 Q46 -128 40 -82 Z" fill="#d9423a" stroke="${OUT}" stroke-width="4" stroke-linejoin="round"/>
   <path d="M-34 -92 Q2 -78 38 -92" stroke="#a82e2b" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <g>${ribs}${knit}</g>
+  <path d="M-30 -130 Q-34 -112 -33 -98" stroke="#ffb3a8" stroke-width="4" fill="none" opacity="0.45" stroke-linecap="round"/>
   <!-- kasterarm (roterer rundt skulderen) -->
   <g id="leoArm" transform="rotate(0 24 -128)">
     <path d="M24 -128 Q48 -116 52 -96" stroke="${OUT}" stroke-width="20" stroke-linecap="round" fill="none"/>
@@ -142,6 +183,7 @@
     <!-- hår: masse + spisse totter, sitter bak pannebåndet -->
     <path d="M-48 -16 Q-58 -52 -26 -62 Q0 -70 28 -62 Q58 -52 48 -16 Z" fill="#c99f45" stroke="#6a4a1c" stroke-width="3.5" stroke-linejoin="round"/>
     ${spikes}
+    <g transform="translate(0 -2)">${strands}</g>
     <!-- ansikt -->
     <path d="M-34 7 Q-18 -6 -2 7 Q-18 15 -34 7 Z" fill="#ffffff" stroke="${OUT}" stroke-width="3.5" stroke-linejoin="round"/>
     <circle cx="-17" cy="7" r="7" fill="#8fb7cc"/><circle cx="-17" cy="7" r="3.3" fill="#1f2630"/><circle cx="-19.5" cy="4.6" r="2.2" fill="#fff"/>
@@ -158,6 +200,7 @@
     <!-- pannebånd (halsvarmer) -->
     <path d="M-47 -20 Q2 -38 49 -20 L51 -2 Q2 -18 -49 -2 Z" fill="#19a3a8" stroke="${OUT}" stroke-width="4" stroke-linejoin="round"/>
     <path d="M-47 -12 Q2 -29 50 -12" stroke="#7fe0dc" stroke-width="4" fill="none" opacity="0.8"/>
+    <g stroke="#0e7c82" stroke-width="1.6" opacity="0.45" fill="none"><path d="M-44 -18 Q2 -34 48 -18"/><path d="M-45 -15 Q2 -31 49 -15"/><path d="M-46 -4 Q2 -20 50 -4"/></g>
     <path d="M-48 -7 Q2 -24 50 -7" stroke="#0e7c82" stroke-width="3" fill="none" opacity="0.7"/>
     <g stroke="#0e7c82" stroke-width="3" opacity="0.7"><path d="M-24 -28 L-26 -10"/><path d="M0 -31 L-2 -13"/><path d="M24 -28 L22 -10"/></g>
     <!-- noen hårstrå foran bånd -->
@@ -170,6 +213,24 @@
   /* ---------------- Steinbukken (vendt mot venstre) ---------------- */
   function goat() {
     const OUT = '#0b090d';
+    const G = seeded(9);
+    let hair = '';
+    for (let i = 0; i < 150; i++) {
+      const x = -70 + G() * 260, y = -226 + G() * 170;
+      const dx = 5 + G() * 11, dy = 9 + G() * 17, bend = (G() - 0.5) * 8;
+      hair += '<path d="M' + f(x) + ' ' + f(y) + ' q' + f(bend) + ' ' + f(dy * 0.5) + ' ' + f(dx) + ' ' + f(dy) + '" stroke="' + (G() < 0.55 ? '#3b363f' : '#0c0a0e') + '" stroke-width="' + f(1.8 + G() * 1.6) + '" fill="none" opacity="' + f(0.35 + G() * 0.4) + '" stroke-linecap="round"/>';
+    }
+    let neckHair = '';
+    for (let i = 0; i < 34; i++) {
+      const x = -128 + G() * 100, y = -250 + G() * 100;
+      neckHair += '<path d="M' + f(x) + ' ' + f(y) + ' q' + f((G() - 0.4) * 10) + ' ' + f(10 + G() * 8) + ' ' + f((G() - 0.2) * 14) + ' ' + f(20 + G() * 16) + '" stroke="#4a454e" stroke-width="2.2" fill="none" opacity="0.55" stroke-linecap="round"/>';
+    }
+    let rings = '';
+    for (let i = 0; i < 9; i++) {
+      const t = 0.08 + i * 0.1;
+      const cx = -118 + t * 192, cy = -258 - Math.sin(Math.PI * t * 0.95) * 92 + t * 8;
+      rings += '<path d="M' + f(cx - 11) + ' ' + f(cy + 14) + ' Q' + f(cx) + ' ' + f(cy - 2) + ' ' + f(cx + 13) + ' ' + f(cy + 4) + '" stroke="#8c7646" stroke-width="2.2" fill="none" opacity="0.6" stroke-linecap="round"/>';
+    }
     // Lange hårstrå som henger fra magen
     let fur = '';
     for (let i = 0; i < 9; i++) {
@@ -192,16 +253,20 @@
     <path d="M20 -200 Q60 -214 104 -200"/><path d="M0 -176 Q60 -196 150 -180"/><path d="M-10 -150 Q70 -176 176 -150"/><path d="M10 -120 Q80 -140 170 -118"/><path d="M40 -94 Q100 -110 160 -92"/>
   </g>
   <path d="M110 -214 C150 -204 180 -176 186 -146" stroke="#5a5560" stroke-width="5" fill="none" stroke-linecap="round" opacity="0.6"/>
+  <clipPath id="gBodyClip"><path d="M-70 -142 C-60 -208 30 -238 112 -216 C178 -200 206 -142 190 -96 C184 -76 166 -66 150 -56 L136 -70 L118 -46 L98 -68 L78 -44 L58 -66 L38 -44 L18 -66 L0 -46 L-18 -70 L-36 -50 L-50 -78 C-74 -92 -82 -116 -70 -142 Z"/></clipPath>
+  <g clip-path="url(#gBodyClip)">${hair}</g>
   <!-- hår under magen -->
   <g stroke="${OUT}" stroke-width="3" stroke-linejoin="round">${fur}</g>
   <!-- forben -->
   <path d="M-58 -96 L-26 -96 L-30 -16 L-62 -16 Z" fill="#1d1a1e" stroke="${OUT}" stroke-width="5" stroke-linejoin="round"/>
   <path d="M-68 -18 L-24 -18 L-22 0 L-74 0 Z" fill="#35323a" stroke="${OUT}" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M-62 -14 L-30 -14" stroke="#6d6877" stroke-width="2.5" opacity="0.7" stroke-linecap="round"/>
   <path d="M-4 -104 L28 -100 L22 -16 L-8 -16 Z" fill="#1d1a1e" stroke="${OUT}" stroke-width="5" stroke-linejoin="round"/>
   <path d="M-14 -18 L28 -18 L32 0 L-18 0 Z" fill="#35323a" stroke="${OUT}" stroke-width="5" stroke-linejoin="round"/>
   <!-- mankje / hals med lang pels -->
   <path d="M-62 -144 C-104 -160 -126 -190 -130 -240 L-92 -258 C-84 -222 -46 -198 -14 -196 Z" fill="#1d1a1e" stroke="${OUT}" stroke-width="6" stroke-linejoin="round"/>
   <path d="M-60 -148 L-76 -112 L-64 -118 L-62 -90 L-46 -122 L-40 -100 L-26 -140 Z" fill="#18161a" stroke="${OUT}" stroke-width="4" stroke-linejoin="round"/>
+  <g>${neckHair}</g>
   <g stroke="#4a454e" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.7"><path d="M-110 -190 Q-96 -214 -90 -236"/><path d="M-90 -170 Q-60 -192 -40 -196"/></g>
   <!-- horn (bakerste) -->
   <path d="M-110 -258 C-92 -338 8 -370 88 -318 C34 -334 -26 -322 -72 -262 Z" fill="#a89870" stroke="${OUT}" stroke-width="5" stroke-linejoin="round"/>
@@ -219,6 +284,8 @@
   <ellipse cx="-148" cy="-228" rx="20" ry="14" fill="#ffb224" opacity="0.35"/>
   <ellipse cx="-148" cy="-228" rx="12" ry="8.5" fill="#ffb224" stroke="${OUT}" stroke-width="3.5"/>
   <ellipse cx="-148" cy="-228" rx="9" ry="2.8" fill="#0b090d"/>
+  <ellipse cx="-153" cy="-231" rx="2.6" ry="1.6" fill="#ffffff" opacity="0.9"/>
+  <path d="M-158 -219 Q-148 -214 -138 -220" stroke="#ffd27a" stroke-width="1.6" fill="none" opacity="0.6"/>
   <path d="M-176 -230 L-126 -254 L-122 -243 L-172 -218 Z" fill="${OUT}"/>
   <!-- horn (nærmeste): stort, buet bakover, med ringer -->
   <path d="M-124 -254 C-116 -340 -14 -376 76 -318 C12 -328 -52 -312 -94 -254 Z" fill="#dccb9a" stroke="${OUT}" stroke-width="6" stroke-linejoin="round"/>
@@ -227,6 +294,9 @@
     <path d="M-48 -346 Q-26 -348 -14 -332"/><path d="M-16 -346 Q6 -344 16 -328"/><path d="M16 -338 Q36 -332 44 -318"/>
   </g>
   <path d="M60 -332 Q76 -324 80 -318 Q66 -322 52 -320 Z" fill="#f3ead0" stroke="${OUT}" stroke-width="3"/>
+  <g>${rings}</g>
+  <path d="M-116 -270 C-106 -336 -20 -366 62 -322" stroke="#fff6d8" stroke-width="5" fill="none" opacity="0.55" stroke-linecap="round"/>
+  <path d="M-96 -258 C-60 -300 -10 -314 40 -312" stroke="#7a6638" stroke-width="5" fill="none" opacity="0.35" stroke-linecap="round"/>
 </g>`;
   }
 

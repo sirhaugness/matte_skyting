@@ -79,7 +79,14 @@
     return null;
   }
 
-  function mat(color, o) { return new THREE.MeshPhongMaterial(Object.assign({ color: color, shininess: 50 }, o || {})); }
+  // Standard-materiale: blankhet (shininess) og specular gjøres om til ruhet og metall. Gull og is blir ekte blanke.
+  function mat(color, o) {
+    o = o || {};
+    const sh = o.shininess == null ? 50 : o.shininess;
+    const params = { color: color, roughness: Math.max(0.12, 1 - Math.min(sh, 150) / 170), metalness: o.metal != null ? o.metal : (sh >= 100 ? 0.75 : 0.08), envMapIntensity: 0.85 };
+    if (o.transparent) { params.transparent = true; params.opacity = o.opacity == null ? 1 : o.opacity; }
+    return new THREE.MeshStandardMaterial(params);
+  }
   function put(g, geo, material, x, y, z, rx, ry, rz) {
     const m = new THREE.Mesh(geo, material);
     m.position.set(x, y, z);

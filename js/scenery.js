@@ -86,7 +86,27 @@
       }
       geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
       geo.computeVertexNormals();
-      const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: grassTex, vertexColors: true }));
+      // Relieff i gresset: normalkart av tilfeldige blader og klumper, så lyset danner fine skygger i bakken
+      const S = 256, hh = new Float32Array(S * S), rr = ctx.mulberry32(5);
+      for (let i = 0; i < 2600; i++) {
+        const cx = rr() * S, cy = rr() * S, r = 1.5 + rr() * 5, a = rr() * 6.28, hgt = 0.4 + rr() * 0.6;
+        for (let k = -r * 2; k <= r * 2; k += 0.75) {
+          const x = Math.floor((cx + Math.cos(a) * k + S) % S), y = Math.floor((cy + Math.sin(a) * k + S) % S);
+          hh[y * S + x] += hgt * (1 - Math.abs(k) / (r * 2));
+        }
+      }
+      const cvn = document.createElement('canvas'); cvn.width = cvn.height = S;
+      const cn = cvn.getContext('2d'), im = cn.createImageData(S, S);
+      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+        const dx = hh[y * S + ((x + 1) % S)] - hh[y * S + ((x + S - 1) % S)], dy = hh[((y + 1) % S) * S + x] - hh[((y + S - 1) % S) * S + x];
+        let nx = -dx * 1.4, ny = -dy * 1.4, nz = 1; const l = Math.hypot(nx, ny, nz); nx /= l; ny /= l; nz /= l;
+        const o = (y * S + x) * 4; im.data[o] = (nx * 0.5 + 0.5) * 255; im.data[o + 1] = (ny * 0.5 + 0.5) * 255; im.data[o + 2] = (nz * 0.5 + 0.5) * 255; im.data[o + 3] = 255;
+      }
+      cn.putImageData(im, 0, 0);
+      const grassNormal = new THREE.CanvasTexture(cvn);
+      grassNormal.wrapS = grassNormal.wrapT = THREE.RepeatWrapping; grassNormal.repeat.set(110, 110);
+      grassNormal.anisotropy = grassTex.anisotropy;
+      const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: grassTex, vertexColors: true, normalMap: grassNormal, normalScale: new THREE.Vector2(0.8, 0.8), roughness: 0.95, metalness: 0, envMapIntensity: 0.3 }));
       mesh.receiveShadow = true;
       scene.add(mesh);
     })();
@@ -187,7 +207,7 @@
       scene.add(pads);
     })();
 
-    /* ---------------- Skog (instansiert) ---------------- */
+    /* ---------------- Skog (instansiert, detaljerte trær) ---------------- */
     (function buildForest() {
       const rnd = ctx.mulberry32(9001);
       const count = COARSE ? 170 : 430;
@@ -203,47 +223,26 @@
         if (rr < 85) { let da = Math.abs(a - Math.atan2(LAKE.z, LAKE.x)); if (da > Math.PI) da = Math.PI * 2 - da; if (da < 0.2) continue; }
         if (Math.hypot(x - BARN.x, z - BARN.z) < 15 || Math.hypot(x - MILL.x, z - MILL.z) < 11) continue;
         if (N.fbm(x * 0.045 + 20, z * 0.045 + 4, 3) < (rr < 45 ? 0.5 : 0.43)) continue;
-        list.push({ x: x, z: z, y: heightAt(x, z), s: 1.5 + rnd() * 1.9, ry: rnd() * 6.28, kind: rnd() < 0.62 ? 0 : 1, tint: rnd() });
+        list.push({ x: x, z: z, y: heightAt(x, z), s: 0.85 + rnd() * 0.9, ry: rnd() * 6.28, kind: rnd() < 0.72 ? 0 : 1, tint: rnd() });
       }
       const spruce = list.filter(function (t) { return t.kind === 0; });
-      const decid = list.filter(function (t) { return t.kind === 1; });
-
-      const phong = function () { return new THREE.MeshPhongMaterial({ color: 0xffffff, flatShading: true, shininess: 0 }); };
-      const lam = function () { return new THREE.MeshLambertMaterial({ color: 0xffffff }); };
-      const parts = {
-        trunk: new THREE.InstancedMesh(new THREE.CylinderGeometry(0.25, 0.38, 1.6, 6), lam(), list.length),
-        c1: new THREE.InstancedMesh(new THREE.ConeGeometry(1.8, 2.4, 8), phong(), spruce.length),
-        c2: new THREE.InstancedMesh(new THREE.ConeGeometry(1.4, 2.1, 8), phong(), spruce.length),
-        c3: new THREE.InstancedMesh(new THREE.ConeGeometry(0.95, 1.9, 8), phong(), spruce.length),
-        b1: new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1.5, 0), phong(), decid.length),
-        b2: new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1.1, 0), phong(), decid.length)
+      const broad = list.filter(function (t) { return t.kind === 1; });
+      const mk = function (geo, n) {
+        return new THREE.InstancedMesh(geo, new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, shininess: 6, specular: 0x223322 }), Math.max(1, n));
       };
+      const meshes = [mk(Detail.spruce(), spruce.length), mk(Detail.broadleaf(), broad.length)];
       const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), eu = new THREE.Euler(), pp = new THREE.Vector3(), sc = new THREE.Vector3(), col = new THREE.Color();
-      function put(mesh, i, t, ox, oy, oz, sx, color) {
-        const c = Math.cos(t.ry), s = Math.sin(t.ry);
-        pp.set(t.x + (ox * c + oz * s) * t.s, t.y + oy * t.s, t.z + (-ox * s + oz * c) * t.s);
-        eu.set(0, t.ry, 0); q.setFromEuler(eu);
-        sc.setScalar(t.s * (sx || 1));
-        m4.compose(pp, q, sc);
-        mesh.setMatrixAt(i, m4); mesh.setColorAt(i, color);
-      }
-      let ti = 0;
-      spruce.forEach(function (t, i) {
-        col.setHSL(0.37 + (t.tint - 0.5) * 0.05, 0.5, 0.2 + t.tint * 0.07); put(parts.c1, i, t, 0, 2.5, 0, 1, col);
-        col.setHSL(0.375 + (t.tint - 0.5) * 0.05, 0.5, 0.25 + t.tint * 0.07); put(parts.c2, i, t, 0, 3.9, 0, 1, col);
-        col.setHSL(0.38 + (t.tint - 0.5) * 0.05, 0.5, 0.3 + t.tint * 0.07); put(parts.c3, i, t, 0, 5.1, 0, 1, col);
-        col.set(0x5c4128); put(parts.trunk, ti++, t, 0, 0.8, 0, 1, col);
-      });
-      decid.forEach(function (t, i) {
-        col.setHSL(0.24 + (t.tint - 0.5) * 0.08, 0.55, 0.34 + t.tint * 0.1); put(parts.b1, i, t, 0, 3.0, 0, 1, col);
-        col.setHSL(0.26 + (t.tint - 0.5) * 0.08, 0.55, 0.40 + t.tint * 0.1); put(parts.b2, i, t, 0.7, 3.9, 0.3, 1, col);
-        col.set(0x6e5a44); put(parts.trunk, ti++, t, 0, 0.8, 0, 0.8, col);
-      });
-      parts.trunk.count = ti;
-      Object.keys(parts).forEach(function (k) {
-        const mm = parts[k];
-        mm.instanceMatrix.needsUpdate = true; if (mm.instanceColor) mm.instanceColor.needsUpdate = true;
-        scene.add(mm);
+      [spruce, broad].forEach(function (arr, k) {
+        arr.forEach(function (t, i) {
+          pp.set(t.x, t.y, t.z); eu.set(0, t.ry, 0); q.setFromEuler(eu); sc.setScalar(t.s * (k === 0 ? 1.15 : 1));
+          m4.compose(pp, q, sc); meshes[k].setMatrixAt(i, m4);
+          // Fargen ganges med fargene i selve treet: nær hvitt gir små variasjoner mellom trær
+          col.setHSL(0.3 + (t.tint - 0.5) * 0.12, 0.2 * t.tint, 0.8 + t.tint * 0.2);
+          meshes[k].setColorAt(i, col);
+        });
+        meshes[k].count = arr.length;
+        meshes[k].instanceMatrix.needsUpdate = true; if (meshes[k].instanceColor) meshes[k].instanceColor.needsUpdate = true;
+        scene.add(meshes[k]);
       });
     })();
 
