@@ -2280,13 +2280,52 @@
     return null;
   }
 
+  // Trykk på skjermen: regn om til skjermkoordinater i selve tegneflaten, og hjelp til å treffe.
+  // En finger er mye mindre presis enn en mus, så vi sikter mot nærmeste sau/appelsin/mynt (kropp eller tallboble)
+  // hvis trykket er innenfor ca. 72 piksler fra den.
+  const _pv = new THREE.Vector3();
   function tapShoot(x, y) {
-    shoot((x / window.innerWidth) * 2 - 1, -(y / window.innerHeight) * 2 + 1);
+    const r = renderer.domElement.getBoundingClientRect();
+    const w = r.width || window.innerWidth, h = r.height || window.innerHeight;
+    let nx = ((x - r.left) / w) * 2 - 1, ny = -((y - r.top) / h) * 2 + 1;
+    if (state === 'playing') {
+      camera.updateMatrixWorld();
+      let bestD = 72, bx = null, by = null;
+      for (let i = 0; i < entities.length; i++) {
+        const e = entities[i];
+        if (e.state !== 'idle') continue;
+        const p = e.group.position;
+        const pts = e.type === 'sheep' ? [[p.x, 1.2, p.z], [p.x, 2.35, p.z]] : [[p.x, p.y + e.model.position.y, p.z]];
+        for (let k = 0; k < pts.length; k++) {
+          _pv.set(pts[k][0], pts[k][1], pts[k][2]).project(camera);
+          if (_pv.z > 1 || _pv.z < -1) continue;
+          const d = Math.hypot((_pv.x - nx) * w / 2, (_pv.y - ny) * h / 2);
+          if (d < bestD) {
+            bestD = d;
+            if (e.type === 'sheep') { _pv.set(p.x, 1.2, p.z).project(camera); }
+            bx = _pv.x; by = _pv.y;
+          }
+        }
+      }
+      if (bx !== null) { nx = bx; ny = by; }
+    }
+    shoot(nx, ny);
+  }
+
+  // Fjern "hengende" fingre (f.eks. hvis en finger ble løftet mens skjermen skiftet)
+  function dropStaleTouches(e) {
+    const live = function (id) { for (let k = 0; k < e.touches.length; k++) if (e.touches[k].identifier === id) return true; return false; };
+    if (joyId !== null && !live(joyId)) {
+      joyId = null; joyStart = null; touchMove.x = 0; touchMove.y = 0;
+      $('joyBase').style.display = 'none'; $('joyHint').style.display = '';
+    }
+    if (lookId !== null && !live(lookId)) { lookId = null; lookStart = null; lookLast = null; }
   }
 
   touchEl.addEventListener('touchstart', function (e) {
     e.preventDefault();
     if (state !== 'playing' && state !== 'transition') return;
+    dropStaleTouches(e);
     for (let i = 0; i < e.changedTouches.length; i++) {
       const t = e.changedTouches[i];
       const btn = t.target && t.target.closest ? t.target.closest('.tbtn') : null;
@@ -2352,14 +2391,14 @@
       }
       if (t.identifier === joyId) {
         // Kort trykk uten å dra = skyt der man trykket (også på venstre side)
-        if (e.type === 'touchend' && joyStart && joyStart.moved < 22 && performance.now() - joyStart.t < 450) tapShoot(t.clientX, t.clientY);
+        if (e.type === 'touchend' && joyStart && joyStart.moved < 40 && performance.now() - joyStart.t < 650) tapShoot(t.clientX, t.clientY);
         joyStart = null;
         joyId = null; touchMove.x = 0; touchMove.y = 0;
         $('joyBase').style.display = 'none'; $('joyHint').style.display = '';
       }
       if (t.identifier === lookId) {
         // Kort trykk uten å dra = skyt der man trykket
-        if (e.type === 'touchend' && lookStart && lookStart.moved < 24 && performance.now() - lookStart.t < 450) {
+        if (e.type === 'touchend' && lookStart && lookStart.moved < 44 && performance.now() - lookStart.t < 650) {
           tapShoot(t.clientX, t.clientY);
         }
         lookId = null; lookStart = null; lookLast = null;

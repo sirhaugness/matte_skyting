@@ -43,7 +43,7 @@
 
   /* ---------------- Generatorer ---------------- */
   function genAdd(L) {
-    const range = [[2, 25], [10, 60], [30, 450]][L];
+    const range = [[2, 12], [4, 25], [10, 60]][L];
     const a = rnd(range[0], range[1]);
     const x = rnd(range[0], range[1]);
     const c = a + x;
@@ -52,7 +52,7 @@
   }
 
   function genSub(L) {
-    const range = [[2, 25], [5, 50], [20, 300]][L];
+    const range = [[2, 12], [3, 25], [8, 50]][L];
     const c = rnd(range[0], range[1]);
     const x = rnd(range[0], range[1]);
     const a = c + x;
@@ -198,7 +198,7 @@
   const GENERATORS = { add: genAdd, sub: genSub, mul: genMul, div: genDiv, pattern: genPattern, money: genMoney };
 
   // Tidsgrense i sekunder for våpenpremie (alt riktig OG innenfor tiden)
-  const SHEEP_LIMITS = { add: [9, 12, 18], sub: [10, 13, 20], mul: [8, 10, 12], pattern: [12, 15, 18] };
+  const SHEEP_LIMITS = { add: [10, 13, 18], sub: [11, 14, 20], mul: [8, 10, 12], pattern: [12, 15, 18] };
   function timeLimit(type, L, g) {
     if (type === 'div') return Math.round(8 + 1.5 * g.answers[0]);
     if (type === 'money') return Math.round(10 + 3 * g.combo.length + 2 * L);
