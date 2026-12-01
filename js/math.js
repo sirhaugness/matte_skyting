@@ -36,9 +36,10 @@
 
   const TABLES = [
     [2, 5, 10],
-    [2, 3, 4, 5, 6],
-    [2, 3, 4, 5, 6, 7, 8, 9, 10]
+    [2, 3, 4, 5, 10],
+    [2, 3, 4, 5, 6, 7, 8, 10]
   ];
+  const MUL_MAX = [5, 7, 10];   // største faktor nummer to
   const SHEEP_HINT = 'Skyt sauen med riktig tall over seg!';
 
   /* ---------------- Generatorer ---------------- */
@@ -59,10 +60,9 @@
 
   function genMul(L) {
     const f1 = pick(TABLES[L]);
-    const f2 = rnd(2, 10);
+    const f2 = rnd(2, MUL_MAX[L]);
     const p = f1 * f2;
-    const text = Math.random() < 0.5 ? f1 + ' ' + MUL + ' X = ' + p : 'X ' + MUL + ' ' + f1 + ' = ' + p;
-    return { text: text, answers: [f2], extra: [f1 + f2, p - f1], hint: SHEEP_HINT };
+    return { text: f1 + ' ' + MUL + ' ' + f2 + ' = X', answers: [p], extra: [f1 + f2, p + f1, p - f1], hint: SHEEP_HINT };
   }
 
   // Delestykker: n appelsiner på skytebanen deles på d. Svaret er antall appelsiner man skal skyte.
