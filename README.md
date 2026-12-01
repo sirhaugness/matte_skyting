@@ -26,6 +26,7 @@ Velges på startsiden (minst én). Hver valgte type er en blokk med 5 oppgaver m
 Leo står på en klippe og bukken står mellom ham og et stup bak seg. Et enkelt stykke (f.eks. `11 + 5 = ?`) vises øverst med tre svaralternativer nederst. Svar ved å **klikke eller trykke** på alternativet, eller med tastene **1, 2, 3** (også ← ↓ →).
 - **Riktig svar:** Leo kaster en stein på bukken, og bukken rykker ett steg bakover mot stupet.
 - **Feil svar eller for sakte:** bukken gjør et lite byks nærmere Leo.
+- **Bukken går også sakte mot Leo hele tiden** mens han tenker, ørlite raskere når den er langt unna enn når den er nær (0,055–0,075 plasser per sekund). Et riktig svar gir +1 plass fra der bukken står akkurat da. Farten er valgt ut fra en simulering, slik at fort og middels spillere nesten alltid vinner, og selv treg spilling gir rundt halvparten.
 - **Bukken faller utfor stupet = seier. Kommer den helt inntil Leo og får et nytt feil, stanger den ham utfor = tapt.**
 - Tiden per stykke begynner på 4,8 sekunder og blir kortere for hvert riktige svar (ned til 2,8 s). Stykkene blir litt vanskeligere underveis.
 - Score 0–500 etter seier/tap, antall riktige og hvor raskt. Premie: **Steinslynge** (vinn uten en eneste feil og med snitt under 3 sekunder).
@@ -37,7 +38,10 @@ Per oppgave, maks 100 (maks 500 per type i en runde):
 - **Fart:** opptil 50 poeng. Full bonus innenfor «par»-tiden (45 % av tidsgrensen), synker til 0 ved dobbel tidsgrense.
 - Tid og poeng vises live på skjermen mens du spiller, men det kommer ingen melding etter hver enkelt oppgave.
 - **Etter hver blokk på 5 oppgaver** kommer en resultatskjerm som blir stående til du trykker videre: en **bar fra Elendig til Perfekt** viser samlet score for blokken, sammen med antall riktige første gang, tid og eventuelt nytt våpen. Etter siste blokk vises også en oppsummering av hele runden.
-- Highscore per oppgavetype vises på startsiden (lagres i nettleseren).
+- Highscore per oppgavetype vises på startsiden.
+
+## Lagring av fremgang
+Alt lagres automatisk i nettleseren: **våpen du har vunnet, valgt våpen, highscore per oppgavetype, valgte oppgavetyper, lydvalg** og statistikk (blokker spilt, poeng totalt, bukkekamper). Dataene skrives med en gang noe endrer seg, og en gang til når siden lukkes. De ligger både i localStorage og i en reserve-cookie (den nyeste kopien brukes hvis den ene blir slettet), og nettleseren blir bedt om å ikke rydde dem bort. Startsiden viser « våpen · poeng totalt · 💾 lagret », eller en advarsel hvis nettleseren ikke kan lagre (f.eks. privat modus). Fremgangen er knyttet til nettleseren og adressen, så den følger ikke automatisk mellom PC og iPad. På iPad (Safari) kan Apple rydde nettsteder man ikke har brukt på en uke. Legg spillet på Hjem-skjermen for å unngå det.
 
 ## Våpen (premier)
 Hver oppgavetype har et våpen som premie: Solstråle (Pluss), Isblaster (Minus), Rakettkaster (Gange), Appelsinkanon (Dele), Regnbuekanon (Tallmønster), Gullpistolen (Penger), Steinslynge (Bukkekamp).

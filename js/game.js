@@ -1831,6 +1831,7 @@
     const time = rs.reduce(function (sum, r) { return sum + r.time; }, 0);
     const slow = rs.filter(function (r) { return !r.inTime; }).length;
     const newHigh = Store.setHigh(type, score);
+    Store.addStat('blocks', 1); Store.addStat('score', Math.max(0, score));
     const w = Weapons.forType(type);
     let prize;
     if (rs.length === MathGen.PER_TYPE && mist === 0 && slow === 0) {
@@ -1955,6 +1956,7 @@
 
   function toggleSound() {
     const muted = Sfx.toggleMute();
+    Store.setMuted(muted);                                  // lydvalget huskes
     $('pauseMute').textContent = muted ? '🔇 Lyd av' : '🔊 Lyd på';
     if (state === 'playing' || state === 'transition') toast(muted ? '🔇 Lyd av' : '🔊 Lyd på', 'info', 900);
   }
@@ -2034,6 +2036,8 @@
     const sc = duelScore(r);
     const bad = r.wrong + r.timeouts;
     const newHigh = Store.setHigh('goat', sc);
+    Store.addStat('blocks', 1); Store.addStat('score', Math.max(0, sc)); Store.addStat('goatPlayed', 1);
+    if (r.won) Store.addStat('goatWins', 1);
     const w = Weapons.forType('goat');
     let prize;
     if (r.won && bad === 0 && r.avgTime <= 3.0) {
@@ -2369,6 +2373,7 @@
   /* Meny: oppgavetyper og våpen + sauer i bakgrunnen */
   Menu.init({ onWeapon: function (id) { equipWeapon(id, false); } });
   equipWeapon(Store.getWeapon());
+  if (Store.isMuted()) { Sfx.setMuted(true); $('pauseMute').textContent = '🔇 Lyd av'; }
   spawnMenuSheep();
 
   requestAnimationFrame(frame);

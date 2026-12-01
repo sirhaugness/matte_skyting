@@ -3,6 +3,9 @@
  * bakover mot stupet. Feil eller for sakte = bukken byks nærmere. Kommer bukken helt bort til Leo, stanger den ham
  * utfor stupet. Faller bukken utfor stupet bak seg, har Leo vunnet.
  *
+ * Bukken går også sakte mot Leo mens han tenker (litt raskere langt unna enn nær, for ekstra spenning).
+ * Posisjonen g er et desimaltall: 1 = helt inntil Leo, 8 = utenfor stupet.
+ *
  * Bruk: Duel.start({ onEnd(result), onQuit() }) og Duel.stop().
  * result = { won, correct, wrong, timeouts, times[], avgTime }
  */
@@ -11,11 +14,15 @@
 
   const $ = function (id) { return document.getElementById(id); };
   const SLOTS = 7;            // bukkens plasser 1..7 (1 = helt inntil Leo, 8 = utenfor stupet)
-  const START = 4;
+  const START = 4.5;          // startposisjon (desimal: litt over midten)
   const GROUND = 560;
   const X_LEO = 250;
   const GOAT_SCALE = 0.9;
   const GRAVITY = 1500;
+  // Bukken kryper mot Leo hele tiden. Fart i plasser per sekund: ørlite raskere langt unna, roligere helt nær,
+  // og lav nok til at det fortsatt er lett å få den utfor kanten (hvert riktige svar gir +1 plass).
+  const CREEP_NEAR = 0.055, CREEP_FAR = 0.075;
+  function creepSpeed(pos) { return CREEP_NEAR + (CREEP_FAR - CREEP_NEAR) * clamp((pos - 1) / (SLOTS - 1), 0, 1); }
 
   function slotX(s) { return 520 + (s - 1) * 70; }
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
@@ -112,6 +119,10 @@
     advance(dt);
     if (phase === 'question') {
       qTime += dt;
+      g -= creepSpeed(g) * dt;                                  // bukken sniker seg nærmere
+      goat.x = slotX(g);
+      goat.y = -Math.abs(Math.sin(time * 4.4)) * 4;             // små skritt
+      if (g <= 1) { creepAttack(); return; }
       if (qTime >= qLimit) timeout();
     }
     render();
@@ -205,15 +216,29 @@
   function answer(i) {
     if (!active || phase !== 'question' || i < 0 || i >= q.options.length) return;
     phase = 'anim';
+    goat.y = 0;
     const ok = q.options[i] === q.answer;
     markButtons(i, ok);
     if (ok) { times.push(qTime); correct++; onCorrect(); }
     else { wrong++; onWrong(); }
   }
 
+  // Bukken har krøpet helt frem til Leo
+  function creepAttack() {
+    if (phase !== 'question') return;
+    phase = 'anim';
+    goat.y = 0;
+    markButtons(-1, false);
+    banner('Bukken kom helt frem!', true);
+    wait(0.6).then(hideBanner);
+    Sfx.snort();
+    butt().then(function () { end(false); });
+  }
+
   function timeout() {
     if (phase !== 'question') return;
     phase = 'anim';
+    goat.y = 0;
     timeouts++;
     markButtons(-1, false);
     banner('For sakte!', true);
@@ -239,7 +264,7 @@
     Sfx.thud();
     puff(goat.x - 130, GROUND + goat.y - 190, 8, '#e8f1fb');
     shake = 0.35;
-    g++;
+    g += 1;
     tween(goat, { sx: 0.92, sy: 1.06 }, 0.08, 'out').then(function () { return tween(goat, { sx: 1, sy: 1 }, 0.25, 'out'); });
     if (g > SLOTS) {
       await goatFalls();
@@ -252,12 +277,12 @@
 
   async function onWrong() {
     Sfx.snort();
-    if (g <= 1) {
+    g -= 1;
+    if (g < 1) {
       await butt();
       end(false);
       return;
     }
-    g--;
     tween(goat, { y: -70 }, 0.22, 'out').then(function () { return tween(goat, { y: 0 }, 0.26, 'in'); });
     await tween(goat, { x: slotX(g) }, 0.48, 'inOut');
     Sfx.thud();

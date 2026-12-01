@@ -83,6 +83,14 @@
     renderTypes();
     const w = Weapons.byId(Store.getWeapon());
     $('weaponsBtnName').textContent = w.name;
+    // Fremgang: våpen og poeng totalt (og en advarsel hvis nettleseren ikke kan lagre)
+    const pl = $('progressLine');
+    if (pl) {
+      const owned = Weapons.list.filter(function (x) { return Store.owns(x.id); }).length;
+      if (!Store.canSave()) pl.textContent = '⚠ Denne nettleseren kan ikke lagre fremgangen din (privat modus?)';
+      else if (Store.stat('blocks') > 0 || owned > 1) pl.textContent = '🔫 ' + owned + '/' + Weapons.list.length + ' våpen  ·  ⭐ ' + Store.stat('score').toLocaleString('nb-NO') + ' poeng totalt  ·  💾 lagret';
+      else pl.textContent = '';
+    }
   }
 
   /* ---------------- Resultatskjerm ---------------- */

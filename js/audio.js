@@ -82,6 +82,7 @@
     init: init,
     toggleMute: function () { muted = !muted; return muted; },
     isMuted: function () { return muted; },
+    setMuted: function (m) { muted = !!m; },
     // o = lydprofil for våpenet (valgfri): { f, to, type, noise, vol }
     shoot: function (o) {
       o = o || {};
