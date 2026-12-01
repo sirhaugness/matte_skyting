@@ -45,21 +45,16 @@
   function genAdd(L) {
     const range = [[2, 12], [4, 25], [10, 60]][L];
     const a = rnd(range[0], range[1]);
-    const x = rnd(range[0], range[1]);
-    const c = a + x;
-    const text = Math.random() < 0.5 ? a + ' + X = ' + c : 'X + ' + a + ' = ' + c;
-    return { text: text, answers: [x], extra: [c, a, a + c], hint: SHEEP_HINT };
+    const b = rnd(range[0], range[1]);
+    return { text: a + ' + ' + b + ' = X', answers: [a + b], extra: [a, b, Math.abs(a - b)], hint: SHEEP_HINT };
   }
 
   function genSub(L) {
     const range = [[2, 12], [3, 25], [8, 50]][L];
     const c = rnd(range[0], range[1]);
-    const x = rnd(range[0], range[1]);
-    const a = c + x;
-    if (Math.random() < 0.5) {
-      return { text: a + ' ' + SUB + ' X = ' + c, answers: [x], extra: [a + c, c], hint: SHEEP_HINT };
-    }
-    return { text: 'X ' + SUB + ' ' + x + ' = ' + c, answers: [a], extra: [c - x > 0 ? c - x : c + 2 * x, x], hint: SHEEP_HINT };
+    const b = rnd(range[0], range[1]);
+    const a = c + b;
+    return { text: a + ' ' + SUB + ' ' + b + ' = X', answers: [c], extra: [a + b, b, a], hint: SHEEP_HINT };
   }
 
   function genMul(L) {
