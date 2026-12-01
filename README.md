@@ -25,7 +25,9 @@ Velges på startsiden (minst én). Hver valgte type er en blokk med 5 oppgaver m
 Per oppgave, maks 100 (maks 500 per type i en runde):
 - **Nøyaktighet:** 50 poeng, **−25 for hver feil** (kan bli negativt).
 - **Fart:** opptil 50 poeng. Full bonus innenfor «par»-tiden (45 % av tidsgrensen), synker til 0 ved dobbel tidsgrense.
-- Tid og poeng vises live på skjermen. Highscore per oppgavetype vises på startsiden (lagres i nettleseren).
+- Tid og poeng vises live på skjermen mens du spiller, men det kommer ingen melding etter hver enkelt oppgave.
+- **Etter hver blokk på 5 oppgaver** kommer en resultatskjerm som blir stående til du trykker videre: en **bar fra Elendig til Perfekt** viser samlet score for blokken, sammen med antall riktige første gang, tid og eventuelt nytt våpen. Etter siste blokk vises også en oppsummering av hele runden.
+- Highscore per oppgavetype vises på startsiden (lagres i nettleseren).
 
 ## Våpen (premier)
 Hver oppgavetype har et våpen som premie: Solstråle (Pluss), Isblaster (Minus), Rakettkaster (Gange), Appelsinkanon (Dele), Regnbuekanon (Tallmønster), Gullpistolen (Penger).

@@ -1472,7 +1472,6 @@
     state = 'playing';
     $('problemHint').textContent = task.hint;
     $('timerLimit').textContent = '🎁 ' + task.limit + ' s';
-    if (task.kind === 'sheep' && task.ordinal === 0) { const ti0 = typeInfo(task.type); toast(ti0.icon + ' ' + ti0.name + '!', 'info', 1400); }
     if (task.kind === 'sheep') {
       if (rangeMode) {   // tilbake fra skytebanen til beitet
         player.x = SPAWN.x; player.z = SPAWN.z; player.yaw = 0; player.pitch = 0; player.vx = player.vz = 0;
@@ -1519,17 +1518,30 @@
     if (taskMistakes >= need) { showHints(); }
   }
 
-  // Når alle oppgavene av en type er løst: perfekt og raskt gir våpenet med en gang (huskes for resten av spillet)
-  function checkTypePrize(type) {
+  let blockSummaries = [];   // én oppsummering per ferdig blokk i denne runden
+
+  // Når alle 5 oppgavene av en type er løst: samlet score, rekord og våpenpremie.
+  // Premie: ALLE oppgavene riktig første gang (0 feil) OG innenfor tidsgrensen på hver. Våpenet huskes videre.
+  function evaluateBlock(type) {
     const rs = results.filter(function (r) { return r.type === type; });
-    if (rs.length < MathGen.PER_TYPE) return null;
-    const bad = rs.some(function (r) { return r.mistakes > 0 || !r.inTime; });
-    if (bad) return null;
+    const score = rs.reduce(function (sum, r) { return sum + r.score; }, 0);
+    const correct = rs.filter(function (r) { return r.mistakes === 0; }).length;
+    const mist = rs.reduce(function (sum, r) { return sum + r.mistakes; }, 0);
+    const time = rs.reduce(function (sum, r) { return sum + r.time; }, 0);
+    const slow = rs.filter(function (r) { return !r.inTime; }).length;
+    const newHigh = Store.setHigh(type, score);
     const w = Weapons.forType(type);
-    if (!w || !Store.unlock(w.id)) return null;
-    roundNew.push(w);
-    equipWeapon(w.id);
-    return w;
+    let prize;
+    if (rs.length === MathGen.PER_TYPE && mist === 0 && slow === 0) {
+      if (Store.unlock(w.id)) { prize = { state: 'new' }; roundNew.push(w); equipWeapon(w.id); }
+      else prize = { state: 'owned' };
+    } else {
+      const reasons = [];
+      if (mist) reasons.push(mist + (mist === 1 ? ' feil' : ' feil'));
+      if (slow) reasons.push(slow + ' for sakte');
+      prize = { state: 'fail', reasons: reasons };
+    }
+    return { type: type, score: score, correct: correct, mistakes: mist, slow: slow, time: time, newHigh: newHigh, prize: prize, weapon: w };
   }
 
   function solved(entitiesHit) {
@@ -1539,17 +1551,12 @@
       type: task.type, level: task.level, mistakes: taskMistakes, time: taskTime, limit: task.limit,
       score: sc.total, perfect: sc.perfect, inTime: sc.inTime
     });
-    const prizeW = checkTypePrize(task.type);
     $('score').textContent = String(score);
     state = 'transition';
     transitionT = 1.9;
     flash('green');
     Sfx.correct();
     Sfx.happyBleat();
-    toast(GOOD[Math.floor(Math.random() * GOOD.length)] + '  ' + (sc.total >= 0 ? '+' : '') + sc.total + ' poeng\n' +
-      'Nøyaktig ' + sc.accuracy + '  ·  Fart +' + sc.speed + '  ·  ' + taskTime.toFixed(1) + ' s' +
-      (prizeW ? '\n🎁 NYTT VÅPEN: ' + prizeW.icon + ' ' + prizeW.name + '!' : ''), 'good', prizeW ? 3800 : 2200);
-    if (prizeW) { Sfx.fanfare(); burst(new THREE.Vector3(player.x, 2.4, player.z - 2), CONFETTI, 40, 5, 7); }
     entities.forEach(function (e) {
       if (entitiesHit.indexOf(e) !== -1) {
         e.state = 'celebrate'; e.celT = 0; e.vy = 4.5;
@@ -1611,7 +1618,8 @@
   }
 
   function nextTask() {
-    if (taskIdx + 1 >= tasks.length) finish();
+    // Etter 5. oppgave av en type vises resultatskjermen med scorebaren. Ellers rett til neste oppgave.
+    if (task.ordinal === MathGen.PER_TYPE - 1) showBlockResult(taskIdx + 1 >= tasks.length);
     else loadTask(taskIdx + 1);
   }
 
@@ -1633,7 +1641,7 @@
     Sfx.init();
     Menu.closeWeapons();
     tasks = MathGen.makeRound(Menu.selectedTypes());
-    score = 0; mistakes = 0; playTime = 0; results = []; roundNew = [];
+    score = 0; mistakes = 0; playTime = 0; results = []; roundNew = []; blockSummaries = [];
     player.x = SPAWN.x; player.z = SPAWN.z; player.yaw = 0; player.pitch = 0; player.vx = player.vz = 0; player.y = 0;
     $('qtotal').textContent = String(tasks.length);
     $('menu').classList.add('hidden');
@@ -1679,53 +1687,43 @@
     return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
   }
 
-  function finish() {
-    state = 'finished';
+  // Resultatskjerm etter hver blokk (final = siste blokk i runden → viser også samlet oppsummering)
+  function showBlockResult(final) {
+    const info = evaluateBlock(task.type);
+    blockSummaries.push(info);
+    state = final ? 'finished' : 'blockresult';
     setRangeMode(false);
     targetGroup.visible = false;
     clearEntities();
+    clearSplats();
     spawnMenuSheep();
     if (document.pointerLockElement) document.exitPointerLock();
 
-    // Poeng per oppgavetype, rekorder og våpenpremier.
-    // Premie: ALLE oppgavene av typen riktig første gang (0 feil) OG innenfor tidsgrensen på hver.
-    const types = [];
-    tasks.forEach(function (t) { if (types.indexOf(t.type) === -1) types.push(t.type); });
-    const rows = [], newWeapons = [];
-    types.forEach(function (type) {
-      const rs = results.filter(function (r) { return r.type === type; });
-      const sc = rs.reduce(function (sum, r) { return sum + r.score; }, 0);
-      const newHigh = Store.setHigh(type, sc);
-      const w = Weapons.forType(type);
-      const mist = rs.reduce(function (sum, r) { return sum + r.mistakes; }, 0);
-      const slow = rs.filter(function (r) { return !r.inTime; }).length;
-      let prize;
-      if (rs.length === MathGen.PER_TYPE && mist === 0 && slow === 0) {
-        if (roundNew.indexOf(w) !== -1) { prize = { state: 'new' }; newWeapons.push(w); }
-        else prize = { state: 'owned' };
-      } else {
-        const reasons = [];
-        if (mist) reasons.push(mist + ' feil');
-        if (slow) reasons.push(slow + ' for sakte');
-        prize = { state: 'fail', reasons: reasons };
-      }
-      rows.push({ type: type, score: sc, newHigh: newHigh, prize: prize, weapon: w });
-    });
-
     const total = results.reduce(function (sum, r) { return sum + r.score; }, 0);
-    Menu.renderFinish({
-      total: total, avg: results.length ? total / results.length : 0,
-      time: fmtTime(playTime), mistakes: mistakes, rows: rows, newWeapons: newWeapons
+    Menu.renderResult({
+      mode: final ? 'final' : 'block', info: info, summaries: blockSummaries, total: total, mistakes: mistakes,
+      nextType: final ? null : tasks[taskIdx + 1].type
     });
     Menu.refresh();
 
-    Sfx.fanfare();
+    if (info.prize.state === 'new') Sfx.fanfare(); else Sfx.correct();
     $('hud').classList.add('hidden');
     $('touch').classList.add('hidden');
     resetTouch();
     $('finish').classList.remove('hidden');
-    const pos = new THREE.Vector3(player.x, 2, player.z - 3);
-    burst(pos, CONFETTI, 40, 5, 7);
+    if (info.prize.state === 'new' || info.score >= MathGen.PER_TYPE * 80) {
+      burst(new THREE.Vector3(player.x, 2, player.z - 3), CONFETTI, 40, 5, 7);
+    }
+  }
+
+  // Videre fra resultatskjermen til neste blokk
+  function continueAfterBlock() {
+    if (state !== 'blockresult') return;
+    $('finish').classList.add('hidden');
+    player.x = SPAWN.x; player.z = SPAWN.z; player.yaw = 0; player.pitch = 0; player.vx = player.vz = 0; player.y = 0;
+    $('hud').classList.remove('hidden');
+    loadTask(taskIdx + 1);
+    if (touchMode) $('touch').classList.remove('hidden'); else requestLock();
   }
 
   /* ---------------- Pause / musefangst ---------------- */
@@ -1771,6 +1769,7 @@
   $('pause').addEventListener('click', onResumeClick);
   $('startBtn').addEventListener('click', startGame);
   $('againBtn').addEventListener('click', startGame);
+  $('nextBtn').addEventListener('click', continueAfterBlock);
   $('toMenuBtn').addEventListener('click', showMenu);
   $('finishWeapons').addEventListener('click', function () { Menu.openWeapons(); });
   $('pauseWeapons').addEventListener('click', function (e) { e.stopPropagation(); Menu.openWeapons(); });
@@ -1932,7 +1931,7 @@
 
   // Ikke la iPad zoome/rulle siden
   document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
-  document.addEventListener('touchmove', function (e) { if (state !== 'menu' && state !== 'finished' && state !== 'paused') e.preventDefault(); }, { passive: false });
+  document.addEventListener('touchmove', function (e) { if (state !== 'menu' && state !== 'finished' && state !== 'blockresult' && state !== 'paused') e.preventDefault(); }, { passive: false });
   document.addEventListener('visibilitychange', function () { if (document.hidden && fallbackMode && !window.__noAutoPause) pauseGame(); });
 
   if (COARSE) enableTouchMode();
@@ -1950,7 +1949,7 @@
     update(dt);
     renderer.clear();
     renderer.render(scene, camera);
-    if (state !== 'menu' && state !== 'finished') {   // våpenet vises ikke på startsiden
+    if (state !== 'menu' && state !== 'finished' && state !== 'blockresult') {   // våpenet vises ikke på startsiden
       renderer.clearDepth();
       renderer.render(gunScene, gunCam);
     }
@@ -1965,7 +1964,7 @@
       updateTimerHud(dt);
       movePlayer(dt);
       cooldown = Math.max(0, cooldown - dt);
-    } else if (state === 'menu' || state === 'finished') {
+    } else if (state === 'menu' || state === 'finished' || state === 'blockresult') {
       // rolig kamerakjøring rundt beitet i menyen
       menuAngle += dt * 0.07;
       const R = 12.5;
@@ -1978,7 +1977,7 @@
     updateTracers(dt);
     updateProjectiles(dt);
     updateSplats(dt);
-    if (state !== 'menu' && state !== 'finished') { updateSparkles(dt); updateGunAnim(dt); }
+    if (state !== 'menu' && state !== 'finished' && state !== 'blockresult') { updateSparkles(dt); updateGunAnim(dt); }
 
     if (state === 'transition') {
       transitionT -= dt;
@@ -2009,6 +2008,8 @@
     get score() { return score; },
     get mistakes() { return mistakes; },
     get results() { return results; },
+    get blocks() { return blockSummaries; },
+    continueAfterBlock: continueAfterBlock,
     get tasks() { return tasks; },
     get taskTime() { return taskTime; },
     set taskTime(v) { taskTime = v; },

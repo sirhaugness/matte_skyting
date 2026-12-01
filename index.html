@@ -91,17 +91,26 @@
     </div>
   </div>
 
-  <!-- Ferdig -->
+  <!-- Resultat (etter hver blokk og etter siste blokk) -->
   <div id="finish" class="overlay hidden">
     <div class="card wide">
-      <div class="emojis" id="stars">⭐⭐⭐</div>
-      <h2>Bra jobba, Leo!</h2>
-      <div id="finishTotal"></div>
-      <div id="finishRows"></div>
+      <div id="blockTitle"></div>
+      <div id="scoreBar">
+        <div class="sb-wrap">
+          <div class="sb-track">
+            <div id="sbPin" class="sb-pin"><div class="bub"><span id="sbEmoji">😖</span><b id="sbNum">0</b></div></div>
+          </div>
+        </div>
+        <div class="sb-labels"><span>😖 Elendig</span><span>Perfekt 🏆</span></div>
+      </div>
+      <div id="blockVerdict"></div>
+      <div id="blockStats"></div>
       <div id="prizeBox"></div>
+      <div id="roundSummary"></div>
       <div class="btnrow">
+        <button id="nextBtn" class="big">Neste ▶</button>
         <button id="againBtn" class="big">Spill igjen</button>
-        <button id="toMenuBtn" class="big alt">Meny</button>
+        <button id="toMenuBtn" class="big alt">🏠 Meny</button>
         <button id="finishWeapons" class="big alt">🔫 Våpen</button>
       </div>
     </div>

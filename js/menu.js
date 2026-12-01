@@ -84,36 +84,97 @@
     $('weaponsBtnName').textContent = w.name;
   }
 
-  /* ---------------- Sluttskjerm ---------------- */
-  // summary: { total, avg, time, mistakes, rows: [{type, score, newHigh, prize: {state, reasons}, weapon}], newWeapons: [w] }
-  function renderFinish(s) {
-    const stars = s.avg >= 75 ? 3 : (s.avg >= 45 ? 2 : (s.avg >= 15 ? 1 : 0));
-    $('stars').textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
-    $('finishTotal').innerHTML =
-      '<div class="ftotal"><b>' + s.total + '</b> poeng</div>' +
-      '<div class="fsub">⏱ ' + s.time + ' &nbsp;·&nbsp; ❌ ' + s.mistakes + ' feil</div>';
-    let html = '';
-    s.rows.forEach(function (r) {
-      const t = MathGen.TYPES.filter(function (x) { return x.id === r.type; })[0];
-      let prize;
-      if (r.prize.state === 'new') prize = '<span class="fprize good">🎁 Nytt våpen: ' + r.weapon.icon + ' ' + esc(r.weapon.name) + '!</span>';
-      else if (r.prize.state === 'owned') prize = '<span class="fprize ok">✅ Perfekt – du har allerede ' + r.weapon.icon + '</span>';
-      else prize = '<span class="fprize bad">' + r.weapon.icon + ' ' + esc(r.prize.reasons.join(', ')) + '</span>';
-      html += '<div class="frow"><span class="fname">' + t.icon + ' ' + esc(t.name) + '</span>' +
-        '<span class="fscore">' + r.score + ' <small>/ ' + (MathGen.PER_TYPE * 100) + '</small></span>' +
-        (r.newHigh ? '<span class="fnew">🏆 Ny rekord!</span>' : '<span class="fnew"></span>') + prize + '</div>';
-    });
-    $('finishRows').innerHTML = html;
-    let prizeHtml = '';
-    if (s.newWeapons.length === 1) {
-      const w = s.newWeapons[0];
-      prizeHtml = '<div class="prize-card"><span class="prize-icon">' + w.icon + '</span><div><b>Du låste opp ' + esc(w.name) + '!</b><br>' + esc(w.desc) + ' (valgt nå)</div></div>';
-    } else if (s.newWeapons.length > 1) {
-      const last = s.newWeapons[s.newWeapons.length - 1];
-      prizeHtml = '<div class="prize-card"><span class="prize-icon">' + s.newWeapons.map(function (w) { return w.icon; }).join(' ') + '</span>' +
-        '<div><b>Wow! ' + s.newWeapons.length + ' nye våpen!</b><br>Valgt nå: ' + last.icon + ' ' + esc(last.name) + '</div></div>';
+  /* ---------------- Resultatskjerm ---------------- */
+  const LEVELS = [
+    { max: 0.2, label: 'Elendig', emoji: '😖' },
+    { max: 0.4, label: 'Svak', emoji: '😕' },
+    { max: 0.6, label: 'Ok', emoji: '🙂' },
+    { max: 0.8, label: 'Bra', emoji: '😀' },
+    { max: 0.95, label: 'Kjempebra', emoji: '🤩' },
+    { max: 1.01, label: 'Perfekt!', emoji: '🏆' }
+  ];
+  function levelFor(f) {
+    for (let i = 0; i < LEVELS.length; i++) if (f < LEVELS[i].max) return LEVELS[i];
+    return LEVELS[LEVELS.length - 1];
+  }
+  function typeObj(id) { return MathGen.TYPES.filter(function (x) { return x.id === id; })[0]; }
+  function barColor(f) {
+    // rød → oransje → gul → grønn
+    const stops = [[0, [229, 57, 53]], [0.3, [255, 138, 60]], [0.55, [255, 210, 63]], [0.8, [143, 220, 74]], [1, [37, 164, 49]]];
+    for (let i = 1; i < stops.length; i++) {
+      if (f <= stops[i][0]) {
+        const a = stops[i - 1], b = stops[i], k = (f - a[0]) / (b[0] - a[0]);
+        return 'rgb(' + [0, 1, 2].map(function (j) { return Math.round(a[1][j] + (b[1][j] - a[1][j]) * k); }).join(',') + ')';
+      }
     }
-    $('prizeBox').innerHTML = prizeHtml;
+    return 'rgb(37,164,49)';
+  }
+
+  let barAnim = 0;
+  function animateBar(finalScore, max) {
+    const pin = $('sbPin'), num = $('sbNum'), emo = $('sbEmoji');
+    const pct = Math.max(0, Math.min(1, finalScore / max));
+    cancelAnimationFrame(barAnim);
+    pin.style.left = '0%'; num.textContent = '0'; emo.textContent = LEVELS[0].emoji;
+    $('blockVerdict').textContent = '';
+    const dur = 1500, t0 = performance.now();
+    function tick(now) {
+      const k = Math.min(1, (now - t0) / dur);
+      const e = 1 - Math.pow(1 - k, 3);                       // ease-out
+      const f = pct * e;
+      pin.style.left = (f * 100) + '%';
+      num.textContent = String(Math.round(finalScore * e));
+      emo.textContent = levelFor(f).emoji;
+      if (k < 1) barAnim = requestAnimationFrame(tick);
+      else {
+        const lv = levelFor(pct);
+        $('blockVerdict').textContent = lv.emoji + ' ' + lv.label;
+        num.textContent = String(finalScore);
+      }
+    }
+    barAnim = requestAnimationFrame(tick);
+  }
+
+  // s = { mode: 'block'|'final', info: {type, score, correct, mistakes, slow, time, newHigh, prize, weapon}, summaries: [info], total, mistakes, nextType }
+  function renderResult(s) {
+    const info = s.info, t = typeObj(info.type), max = MathGen.PER_TYPE * 100;
+    $('blockTitle').textContent = t.icon + ' ' + t.name + ' – ferdig!';
+    const avg = info.time / MathGen.PER_TYPE;
+    $('blockStats').innerHTML =
+      '<span class="chip">✔ ' + info.correct + ' av ' + MathGen.PER_TYPE + ' riktig første gang</span>' +
+      '<span class="chip">⏱ ' + Math.round(info.time) + ' s (snitt ' + avg.toFixed(1) + ' s)</span>' +
+      '<span class="chip">⭐ ' + info.score + ' / ' + max + ' poeng</span>' +
+      (info.newHigh ? '<span class="chip rec">🏆 Ny rekord!</span>' : '');
+    // Premie
+    let prize = '';
+    const w = info.weapon;
+    if (info.prize.state === 'new') {
+      prize = '<div class="prize-card"><span class="prize-icon">' + w.icon + '</span><div><b>🎁 Du låste opp ' + esc(w.name) + '!</b><br>' + esc(w.desc) + ' (valgt nå)</div></div>';
+    } else if (info.prize.state === 'owned') {
+      prize = '<div class="fprize ok">✅ Perfekt – du har allerede ' + w.icon + ' ' + esc(w.name) + '</div>';
+    } else {
+      prize = '<div class="fprize bad">' + w.icon + ' Ingen ' + esc(w.name) + ' denne gangen: ' + esc(info.prize.reasons.join(', ')) + '. Alt må være riktig og raskt!</div>';
+    }
+    $('prizeBox').innerHTML = prize;
+    // Oppsummering av hele runden (bare på slutten, og bare hvis flere typer)
+    let sum = '';
+    if (s.mode === 'final' && s.summaries.length > 1) {
+      sum = '<h3>Hele runden</h3>';
+      s.summaries.forEach(function (x) {
+        const ty = typeObj(x.type), f = Math.max(0, Math.min(1, x.score / max));
+        sum += '<div class="sumrow"><span>' + ty.icon + ' ' + esc(ty.name) + '</span>' +
+          '<span class="mini"><i style="width:' + (f * 100) + '%;background:' + barColor(f) + '"></i></span><b>' + x.score + '</b></div>';
+      });
+      sum += '<div class="sumtotal">Samlet: ' + s.total + ' poeng · ' + s.mistakes + ' feil</div>';
+    }
+    $('roundSummary').innerHTML = sum;
+    // Knapper
+    const final = s.mode === 'final';
+    $('nextBtn').classList.toggle('hidden', final);
+    $('againBtn').classList.toggle('hidden', !final);
+    $('finishWeapons').classList.toggle('hidden', !final);
+    if (!final && s.nextType) { const nt = typeObj(s.nextType); $('nextBtn').textContent = 'Neste: ' + nt.icon + ' ' + nt.name + ' ▶'; }
+    animateBar(info.score, max);
   }
 
   function init(h) {
@@ -126,7 +187,7 @@
 
   root.Menu = {
     init: init, refresh: refresh, openWeapons: openWeapons, closeWeapons: closeWeapons,
-    renderFinish: renderFinish,
+    renderResult: renderResult,
     selectedTypes: function () { return selected.slice(); }
   };
 })(window);
