@@ -2282,15 +2282,15 @@
 
   // Trykk på skjermen: regn om til skjermkoordinater i selve tegneflaten, og hjelp til å treffe.
   // En finger er mye mindre presis enn en mus, så vi sikter mot nærmeste sau/appelsin/mynt (kropp eller tallboble)
-  // hvis trykket er innenfor ca. 72 piksler fra den.
+  // hvis trykket er innenfor ca. 110 piksler fra den. Er det ingenting i nærheten, skytes det rett frem mot siktet (som den røde knappen gjorde).
   const _pv = new THREE.Vector3();
   function tapShoot(x, y) {
     const r = renderer.domElement.getBoundingClientRect();
     const w = r.width || window.innerWidth, h = r.height || window.innerHeight;
-    let nx = ((x - r.left) / w) * 2 - 1, ny = -((y - r.top) / h) * 2 + 1;
+    const nx = ((x - r.left) / w) * 2 - 1, ny = -((y - r.top) / h) * 2 + 1;
     if (state === 'playing') {
       camera.updateMatrixWorld();
-      let bestD = 72, bx = null, by = null;
+      let bestD = 110, bx = null, by = null;
       for (let i = 0; i < entities.length; i++) {
         const e = entities[i];
         if (e.state !== 'idle') continue;
@@ -2307,9 +2307,9 @@
           }
         }
       }
-      if (bx !== null) { nx = bx; ny = by; }
+      if (bx !== null) { shoot(bx, by); return; }
     }
-    shoot(nx, ny);
+    shoot();
   }
 
   // Fjern "hengende" fingre (f.eks. hvis en finger ble løftet mens skjermen skiftet)
