@@ -56,6 +56,7 @@
       let info;
       if (!w.type) info = w.desc;
       else if (owned) info = w.desc;
+      else if (w.type === 'goat') info = 'Låses opp: vinn Bukkekampen uten en eneste feil og med snitt under 3 sekunder!';
       else info = 'Låses opp: klar alle ' + MathGen.PER_TYPE + ' «' + typeName(w.type) + '»-oppgavene uten feil og innen tidsgrensen!';
       b.innerHTML =
         '<span class="wicon" style="--wc:' + w.color + '">' + w.icon + '</span>' +
@@ -151,11 +152,16 @@
     const info = s.info, t = typeObj(info.type), max = MathGen.PER_TYPE * 100;
     $('blockTitle').textContent = t.icon + ' ' + t.name + ' – ferdig!';
     const avg = info.time / MathGen.PER_TYPE;
-    $('blockStats').innerHTML =
-      '<span class="chip">✔ ' + info.correct + ' av ' + MathGen.PER_TYPE + ' riktig første gang</span>' +
-      '<span class="chip">⏱ ' + Math.round(info.time) + ' s (snitt ' + avg.toFixed(1) + ' s)</span>' +
-      '<span class="chip">⭐ ' + info.score + ' / ' + max + ' poeng</span>' +
-      (info.newHigh ? '<span class="chip rec">🏆 Ny rekord!</span>' : '');
+    let chips;
+    if (info.chips) {
+      chips = info.chips.map(function (c) { return '<span class="chip">' + c + '</span>'; }).join('');
+    } else {
+      chips =
+        '<span class="chip">✔ ' + info.correct + ' av ' + MathGen.PER_TYPE + ' riktig første gang</span>' +
+        '<span class="chip">⏱ ' + Math.round(info.time) + ' s (snitt ' + avg.toFixed(1) + ' s)</span>' +
+        '<span class="chip">⭐ ' + info.score + ' / ' + max + ' poeng</span>';
+    }
+    $('blockStats').innerHTML = chips + (info.newHigh ? '<span class="chip rec">🏆 Ny rekord!</span>' : '');
     // Premie
     let prize = '';
     const w = info.weapon;

@@ -43,7 +43,7 @@
   const SKY = 0xe3f2ff;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(SKY);
-  scene.fog = new THREE.Fog(SKY, 35, 135);
+  scene.fog = new THREE.Fog(SKY, 48, 170);
 
   const camera = new THREE.PerspectiveCamera(75, 1, 0.1, 400);
   camera.rotation.order = 'YXZ';
@@ -126,9 +126,9 @@
   /* ------------------------------------------------------------------ */
   /* Lys                                                                 */
   /* ------------------------------------------------------------------ */
-  scene.add(new THREE.HemisphereLight(0xdff0ff, 0x6f9a4a, 0.9));
-  const sun = new THREE.DirectionalLight(0xfff1d0, 0.95);
-  sun.position.set(22, 38, 14);
+  scene.add(new THREE.HemisphereLight(0xdff0ff, 0x7aa65a, 0.74));
+  const sun = new THREE.DirectionalLight(0xfff0cc, 0.92);
+  sun.position.set(30, 30, 18);
   sun.castShadow = true;
   sun.shadow.mapSize.set(COARSE ? 1024 : 2048, COARSE ? 1024 : 2048);
   sun.shadow.camera.left = -34; sun.shadow.camera.right = 34;
@@ -282,18 +282,32 @@
 
     for (let i = 0; i < 9; i++) { const p = placeFreely(1, 3.5); if (p) addTree(p.x, p.z, wr(0.9, 1.3), true); }
 
-    // Trær utenfor gjerdet (kun pynt)
-    for (let i = 0; i < 40; i++) {
-      const a = wr(0, Math.PI * 2), d = wr(ARENA + 5, ARENA + 38);
-      addTree(Math.cos(a) * d * 1.0, Math.sin(a) * d * 1.0, wr(1.1, 1.9), false);
+    // Steiner: ujevne former, mosegrønn topp og mørkere bunn
+    function makeRockGeo(seed) {
+      const g = new THREE.IcosahedronGeometry(1, 1);
+      const p = g.attributes.position, cols = new Float32Array(p.count * 3), c = new THREE.Color();
+      for (let i = 0; i < p.count; i++) {
+        const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+        const k = 0.84 + 0.2 * Math.sin(x * 3.1 + y * 2.3 + z * 1.7 + seed) + 0.1 * Math.sin(x * 7.3 - z * 5.1 + seed * 2);
+        p.setXYZ(i, x * k, y * k * 0.9, z * k);
+        const n = 0.5 + 0.5 * Math.sin(x * 9 + y * 7 + z * 5 + seed);
+        c.setHex(0x8d9097).lerp(new THREE.Color(0x6a6f78), n * 0.5);
+        if (y > 0.25) c.lerp(new THREE.Color(0x6f9a4c), Math.min(0.85, (y - 0.25) * 1.3));
+        if (y < -0.3) c.multiplyScalar(0.7);
+        cols[i * 3] = c.r; cols[i * 3 + 1] = c.g; cols[i * 3 + 2] = c.b;
+      }
+      g.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+      g.computeVertexNormals();
+      return g;
     }
-
-    const rockMat = new THREE.MeshPhongMaterial({ color: 0x8d9097, flatShading: true, shininess: 0 });
+    const rockGeos = [1.3, 4.7, 8.9].map(makeRockGeo);
+    const rockMat = new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, shininess: 4 });
+    const rockRnd = mulberry32(321);
     for (let i = 0; i < 6; i++) {
       const p = placeFreely(1.2, 3);
       if (!p) continue;
       const s = wr(0.9, 1.3);
-      const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1, 0), rockMat);
+      const rock = new THREE.Mesh(rockGeos[Math.floor(rockRnd() * 3)], rockMat);
       rock.scale.set(1.2 * s, 0.8 * s, s);
       rock.position.set(p.x, 0.5 * s, p.z); rock.rotation.set(wr(0, 3), wr(0, 6), wr(0, 3));
       rock.castShadow = true; rock.receiveShadow = true;
@@ -301,12 +315,27 @@
       obstacles.push({ x: p.x, z: p.z, r: 1.1 * s, h: 1.1 * s, br: 1.0 * s });
     }
 
-    const baleMat = new THREE.MeshLambertMaterial({ color: 0xe3b948 });
+    const hayTex = canvasTex(128, 128, function (c, w, h) {
+      c.fillStyle = '#e3b948'; c.fillRect(0, 0, w, h);
+      for (let i = 0; i < 90; i++) {
+        c.strokeStyle = Math.random() < 0.5 ? 'rgba(150,100,20,0.35)' : 'rgba(255,230,140,0.45)';
+        c.lineWidth = 1 + Math.random() * 1.6;
+        const y = Math.random() * h;
+        c.beginPath(); c.moveTo(0, y); c.lineTo(w, y + (Math.random() - 0.5) * 6); c.stroke();
+      }
+    });
+    hayTex.wrapS = hayTex.wrapT = THREE.RepeatWrapping;
+    const baleMat = new THREE.MeshLambertMaterial({ map: hayTex });
+    const strapMat = new THREE.MeshLambertMaterial({ color: 0x3a3228 });
     const baleGeo = new THREE.CylinderGeometry(0.95, 0.95, 1.3, 18);
     for (let i = 0; i < 5; i++) {
       const p = placeFreely(1.1, 3);
       if (!p) continue;
       const bale = new THREE.Mesh(baleGeo, baleMat);
+      [-0.38, 0.38].forEach(function (yy) {
+        const band = new THREE.Mesh(new THREE.TorusGeometry(0.955, 0.035, 6, 22), strapMat);
+        band.rotation.x = Math.PI / 2; band.position.y = yy; bale.add(band);
+      });
       bale.rotation.z = Math.PI / 2; bale.rotation.y = wr(0, 3);
       bale.position.set(p.x, 0.95, p.z);
       bale.castShadow = true; bale.receiveShadow = true;
@@ -405,30 +434,6 @@
     path.rotation.x = -Math.PI / 2; path.position.set(0, 0.02, 1);
     scene.add(path);
 
-    // Gresstotter (instansiert = billig)
-    const spots = COARSE ? 800 : 1500;
-    const tufts = new THREE.InstancedMesh(new THREE.ConeGeometry(0.035, 0.26, 3).translate(0, 0.13, 0), new THREE.MeshLambertMaterial({ color: 0xffffff }), spots * 3);
-    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), eu = new THREE.Euler(), pos = new THREE.Vector3(), scl = new THREE.Vector3(), col = new THREE.Color();
-    let n = 0;
-    for (let i = 0; i < spots; i++) {
-      const cx = R(-ARENA - 9, ARENA + 9), cz = R(-ARENA - 9, ARENA + 9);
-      if (Math.abs(cx) < 2.2 && cz > -17 && cz < 19) continue;      // ikke på stien
-      for (let k = 0; k < 3; k++) {
-        pos.set(cx + R(-0.15, 0.15), 0, cz + R(-0.15, 0.15));
-        eu.set(R(-0.35, 0.35), R(0, 6.28), R(-0.35, 0.35)); q.setFromEuler(eu);
-        scl.setScalar(R(0.7, 1.3));
-        m4.compose(pos, q, scl);
-        tufts.setMatrixAt(n, m4);
-        col.setHSL(R(0.2, 0.32), R(0.5, 0.7), R(0.26, 0.44));
-        tufts.setColorAt(n, col);
-        n++;
-      }
-    }
-    tufts.count = n;
-    tufts.instanceMatrix.needsUpdate = true;
-    if (tufts.instanceColor) tufts.instanceColor.needsUpdate = true;
-    scene.add(tufts);
-
     // Busker langs gjerdet
     const bushMat = [0x2f7a3a, 0x3a8a43, 0x4a9a4a].map(function (c) { return new THREE.MeshPhongMaterial({ color: c, flatShading: true, shininess: 0 }); });
     for (let i = 0; i < (COARSE ? 12 : 22); i++) {
@@ -499,7 +504,46 @@
     for (let i = 0; i < rangeFlags.length; i++) rangeFlags[i].rotation.y = Math.sin(decorT * 3 + i * 1.7) * 0.35;
   }
 
-  buildGround(); buildFence(); buildHills(); buildClouds(); buildObstacles(); buildFlowers(); buildBarn();
+  // Landskapet (terreng, innsjø, skog, fjell, gress, skyer, fugler, støv) bygges i js/scenery.js
+  const scenery = Scenery.init({ scene: scene, sun: sun, ARENA: ARENA, COARSE: COARSE, canvasTex: canvasTex, mulberry32: mulberry32 });
+
+  // Gårdsbygninger utenfor gjerdet: silo og våningshus
+  function buildFarm() {
+    const g = new THREE.Group();
+    const stone = new THREE.MeshLambertMaterial({ color: 0xeee6d2 });
+    const silo = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.4, 13, 14), new THREE.MeshLambertMaterial({ color: 0xd9d2c3 }));
+    silo.position.set(-39, 6.5, 6);
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(2.4, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshPhongMaterial({ color: 0x8a949e, shininess: 70 }));
+    dome.position.set(-39, 13, 6);
+    g.add(silo); g.add(dome);
+    for (let i = 0; i < 4; i++) {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(2.42, 0.06, 6, 20), new THREE.MeshLambertMaterial({ color: 0x9a948a }));
+      ring.rotation.x = Math.PI / 2; ring.position.set(-39, 2.5 + i * 3, 6); g.add(ring);
+    }
+    // Våningshus
+    const house = new THREE.Group();
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(8, 4.6, 6), new THREE.MeshLambertMaterial({ color: 0xf3ead2 }));
+    wall.position.y = 2.3; house.add(wall);
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(6.4, 3, 4), new THREE.MeshLambertMaterial({ color: 0x8e3b2f }));
+    roof.rotation.y = Math.PI / 4; roof.position.y = 6.1; roof.scale.set(1, 1, 0.78); house.add(roof);
+    const door = new THREE.Mesh(new THREE.BoxGeometry(1.2, 2.4, 0.2), new THREE.MeshLambertMaterial({ color: 0x5a3b22 }));
+    door.position.set(0, 1.2, 3.05); house.add(door);
+    [-2.6, 2.6].forEach(function (x) {
+      const win = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.3, 0.2), new THREE.MeshBasicMaterial({ color: 0xffe9a8 }));
+      win.position.set(x, 2.8, 3.05); house.add(win);
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.6, 0.15), new THREE.MeshLambertMaterial({ color: 0xffffff }));
+      frame.position.set(x, 2.8, 3.0); house.add(frame);
+    });
+    const chimney = new THREE.Mesh(new THREE.BoxGeometry(0.9, 2.2, 0.9), new THREE.MeshLambertMaterial({ color: 0x9a5a48 }));
+    chimney.position.set(2.2, 7.2, 0.6); house.add(chimney);
+    house.position.set(-41, 0, 18);
+    house.rotation.y = Math.PI / 2 - 0.3;
+    g.add(house);
+    g.traverse(function (o) { if (o.isMesh) o.castShadow = true; });
+    scene.add(g);
+  }
+
+  buildFence(); buildObstacles(); buildBarn(); buildFarm();
   buildSky(); buildDecor();
 
   /* ---------------- Blinken «Svaret er avgitt» ---------------- */
@@ -646,6 +690,17 @@
   /* ------------------------------------------------------------------ */
   /* Sauer og appelsiner                                                 */
   /* ------------------------------------------------------------------ */
+  const woolBump = canvasTex(128, 128, function (c, w, h) {
+    c.fillStyle = '#808080'; c.fillRect(0, 0, w, h);
+    for (let i = 0; i < 260; i++) {
+      const x = Math.random() * w, y = Math.random() * h, r = 8 + Math.random() * 16;
+      const g = c.createRadialGradient(x, y, 0, x, y, r);
+      const v = Math.random() < 0.5 ? 255 : 30;
+      g.addColorStop(0, 'rgba(' + v + ',' + v + ',' + v + ',0.35)'); g.addColorStop(1, 'rgba(128,128,128,0)');
+      c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
+    }
+  });
+  woolBump.wrapS = woolBump.wrapT = THREE.RepeatWrapping;
   const sheepGeo = {
     body: new THREE.SphereGeometry(0.55, 16, 12),
     puff: new THREE.SphereGeometry(1, 9, 7),
@@ -657,7 +712,7 @@
     hoof: new THREE.CylinderGeometry(0.065, 0.07, 0.1, 7)
   };
   const sheepMat = {
-    wools: [0xf8f5ee, 0xfffdf8, 0xede8dc].map(function (c) { return new THREE.MeshLambertMaterial({ color: c }); }),
+    wools: [0xf8f5ee, 0xfffdf8, 0xede8dc].map(function (c) { return new THREE.MeshPhongMaterial({ color: c, shininess: 6, specular: 0x1c1c1c }); }),
     dark: new THREE.MeshLambertMaterial({ color: 0x3b3438 }),
     face: new THREE.MeshLambertMaterial({ color: 0x4b4247 }),
     muzzle: new THREE.MeshLambertMaterial({ color: 0x6a5d63 }),
@@ -801,6 +856,7 @@
     const parts = buildSheepModel();
     const group = new THREE.Group();
     group.add(parts.model);
+    group.add(scenery.blobShadow(2.4));
     const bubble = makeBubble(value);
     bubble.sprite.position.y = 2.35;
     group.add(bubble.sprite);
@@ -1477,6 +1533,7 @@
     camera.position.set(player.x, EYE + player.y + bob, player.z);
     camera.rotation.y = player.yaw;
     camera.rotation.x = player.pitch;
+    if (window.__freeCam) { const fc = window.__freeCam; camera.position.set(fc.x, fc.y, fc.z); camera.rotation.set(fc.pitch, fc.yaw, 0); }   // bare til testing
     if (camShake > 0) {
       camShake = Math.max(0, camShake - dt * 1.2);
       camera.position.x += (Math.random() - 0.5) * camShake * 0.4;
@@ -1710,6 +1767,7 @@
     cooldown = 0;
     taskIdx = i;
     task = tasks[i];
+    if (task.kind === 'duel') { startDuelTask(); return; }
     taskMistakes = 0;
     taskTime = 0;
     state = 'playing';
@@ -1892,7 +1950,7 @@
     $('pause').classList.add('hidden');
     $('hud').classList.remove('hidden');
     loadTask(0);
-    if (touchMode) $('touch').classList.remove('hidden'); else requestLock();
+    if (state !== 'duel') { if (touchMode) $('touch').classList.remove('hidden'); else requestLock(); }
   }
 
   function toggleSound() {
@@ -1903,6 +1961,7 @@
 
   // Avbryter runden og går tilbake til startsiden
   function abortToMenu() {
+    Duel.stop();
     if (document.pointerLockElement) document.exitPointerLock();
     Menu.closeWeapons();
     setRangeMode(false);
@@ -1930,9 +1989,78 @@
     return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
   }
 
+  /* ---------------- Bukkekamp (2D-duell) ---------------- */
+  let duelResult = null;
+
+  function startDuelTask() {
+    state = 'duel';
+    $('hud').classList.add('hidden');
+    $('touch').classList.add('hidden');
+    resetTouch();
+    if (document.pointerLockElement) document.exitPointerLock();
+    setRangeMode(false);
+    targetGroup.visible = false;
+    clearEntities();
+    clearSplats();
+    Duel.start({ onEnd: onDuelEnd, onQuit: abortToMenu });
+  }
+
+  // Score 0–500 for duellen: seier gir mye, men både nøyaktighet og fart teller
+  function duelScore(r) {
+    const total = r.correct + r.wrong + r.timeouts;
+    const acc = total ? r.correct / total : 0;
+    const speed = clamp((4.5 - r.avgTime) / (4.5 - 1.5), 0, 1);
+    if (r.won) return Math.round(200 + 200 * acc + 100 * speed);
+    return Math.round(Math.min(240, 120 * acc + 80 * speed + 8 * r.correct));
+  }
+
+  function onDuelEnd(res) {
+    Duel.stop();
+    duelResult = res;
+    const sc = duelScore(res);
+    const bad = res.wrong + res.timeouts;
+    score += sc;
+    mistakes += bad;
+    results.push({
+      type: 'goat', level: 0, mistakes: bad, time: res.times.reduce(function (a, b) { return a + b; }, 0), limit: 0,
+      score: sc, perfect: bad === 0, inTime: true
+    });
+    showBlockResult(taskIdx + 1 >= tasks.length);
+  }
+
+  // Premie (Steinslynge): vinn uten en eneste feil og med snitt under 3 sekunder
+  function evaluateDuel() {
+    const r = duelResult;
+    const sc = duelScore(r);
+    const bad = r.wrong + r.timeouts;
+    const newHigh = Store.setHigh('goat', sc);
+    const w = Weapons.forType('goat');
+    let prize;
+    if (r.won && bad === 0 && r.avgTime <= 3.0) {
+      if (Store.unlock(w.id)) { prize = { state: 'new' }; roundNew.push(w); equipWeapon(w.id); }
+      else prize = { state: 'owned' };
+    } else {
+      const reasons = [];
+      if (!r.won) reasons.push('Leo tapte kampen');
+      if (bad) reasons.push(bad + (bad === 1 ? ' feil' : ' feil'));
+      if (r.avgTime > 3.0) reasons.push('snitt ' + r.avgTime.toFixed(1) + ' s (maks 3,0)');
+      prize = { state: 'fail', reasons: reasons };
+    }
+    return {
+      type: 'goat', score: sc, correct: r.correct, mistakes: bad, slow: 0,
+      time: r.times.reduce(function (a, b) { return a + b; }, 0), newHigh: newHigh, prize: prize, weapon: w,
+      chips: [
+        r.won ? '🐐 Bukken falt i stupet!' : '😵 Leo ble stanget utfor',
+        '✔ ' + r.correct + ' riktige' + (bad ? ' · ❌ ' + bad + ' feil' : ''),
+        '⏱ snitt ' + r.avgTime.toFixed(1) + ' s',
+        '⭐ ' + sc + ' / ' + (MathGen.PER_TYPE * 100) + ' poeng'
+      ]
+    };
+  }
+
   // Resultatskjerm etter hver blokk (final = siste blokk i runden → viser også samlet oppsummering)
   function showBlockResult(final) {
-    const info = evaluateBlock(task.type);
+    const info = task.type === 'goat' ? evaluateDuel() : evaluateBlock(task.type);
     blockSummaries.push(info);
     state = final ? 'finished' : 'blockresult';
     setRangeMode(false);
@@ -1966,7 +2094,7 @@
     player.x = SPAWN.x; player.z = SPAWN.z; player.yaw = 0; player.pitch = 0; player.vx = player.vz = 0; player.y = 0;
     $('hud').classList.remove('hidden');
     loadTask(taskIdx + 1);
-    if (touchMode) $('touch').classList.remove('hidden'); else requestLock();
+    if (state !== 'duel') { if (touchMode) $('touch').classList.remove('hidden'); else requestLock(); }
   }
 
   /* ---------------- Pause / musefangst ---------------- */
@@ -2174,7 +2302,7 @@
 
   // Ikke la iPad zoome/rulle siden
   document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
-  document.addEventListener('touchmove', function (e) { if (state !== 'menu' && state !== 'finished' && state !== 'blockresult' && state !== 'paused') e.preventDefault(); }, { passive: false });
+  document.addEventListener('touchmove', function (e) { if (state !== 'menu' && state !== 'finished' && state !== 'blockresult' && state !== 'duel' && state !== 'paused') e.preventDefault(); }, { passive: false });
   document.addEventListener('visibilitychange', function () { if (document.hidden && fallbackMode && !window.__noAutoPause) pauseGame(); });
 
   if (COARSE) enableTouchMode();
@@ -2189,6 +2317,7 @@
     requestAnimationFrame(frame);
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
+    if (state === 'duel') return;   // 2D-duellen tegner seg selv
     update(dt);
     renderer.clear();
     renderer.render(scene, camera);
@@ -2200,7 +2329,7 @@
 
   function update(dt) {
     const active = state === 'playing' || state === 'transition';
-    if (state === 'paused') { return; }
+    if (state === 'paused' || state === 'duel') { return; }
     if (active) {
       playTime += dt;
       if (state === 'playing') taskTime += dt;
@@ -2233,8 +2362,8 @@
       const s = 1 + targetPulse * 0.12 + (hasSel ? Math.sin(performance.now() / 160) * 0.025 : 0);
       targetBoard.scale.setScalar(s);
     }
-    clouds.forEach(function (c) { c.position.x += dt * 0.8; if (c.position.x > 140) c.position.x = -140; });
     animateDecor(dt);
+    scenery.update(dt);
   }
 
   /* Meny: oppgavetyper og våpen + sauer i bakgrunnen */
@@ -2252,6 +2381,7 @@
     get score() { return score; },
     get mistakes() { return mistakes; },
     get results() { return results; },
+    get duelResult() { return duelResult; },
     measure: function (n) {
       renderer.info.reset(); renderer.clear(); renderer.render(scene, camera);
       const info = { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles };

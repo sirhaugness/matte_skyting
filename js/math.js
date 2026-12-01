@@ -15,7 +15,8 @@
     { id: 'mul',     name: 'Gange',       icon: '✖️' },
     { id: 'div',     name: 'Dele',        icon: '➗' },
     { id: 'pattern', name: 'Tallmønster', icon: '🔢' },
-    { id: 'money',   name: 'Penger',      icon: '💰' }
+    { id: 'money',   name: 'Penger',      icon: '💰' },
+    { id: 'goat',    name: 'Bukkekamp',   icon: '🐐' }
   ];
   const TYPE_IDS = TYPES.map(function (t) { return t.id; });
 
@@ -173,6 +174,27 @@
     return out;
   }
 
+  // Bukkekampen: raske, enkle stykker med tre alternativer. n = antall riktige så langt (vanskeligheten stiger litt).
+  function makeDuelQuestion(n) {
+    const L = n < 2 ? 0 : (n < 5 ? 1 : 2);
+    const kind = pick(L === 0 ? ['add', 'add', 'sub'] : L === 1 ? ['add', 'sub', 'mul'] : ['add', 'sub', 'mul', 'mul']);
+    let a, b, ans, text;
+    if (kind === 'add') {
+      if (L === 0) { a = rnd(2, 9); b = rnd(1, 9); } else if (L === 1) { a = rnd(6, 14); b = rnd(3, 9); } else { a = rnd(11, 19); b = rnd(5, 12); }
+      ans = a + b; text = a + ' + ' + b;
+    } else if (kind === 'sub') {
+      if (L === 0) { a = rnd(5, 12); b = rnd(1, a - 1); } else if (L === 1) { a = rnd(11, 20); b = rnd(2, 9); } else { a = rnd(18, 32); b = rnd(5, 14); }
+      ans = a - b; text = a + ' ' + SUB + ' ' + b;
+    } else {
+      a = L === 1 ? pick([2, 3, 5, 10]) : pick([2, 3, 4, 5, 6, 10]);
+      b = rnd(2, L === 1 ? 6 : 9);
+      ans = a * b; text = a + ' ' + MUL + ' ' + b;
+    }
+    const pool = shuffle([ans - 1, ans + 1, ans - 2, ans + 2, ans - 3, ans + 3, ans + 10, ans - 10]).filter(function (v) { return v >= 1 && v !== ans; });
+    const options = shuffle([ans, pool[0], pool[1]]);
+    return { text: text, answer: ans, options: options, level: L };
+  }
+
   const GENERATORS = { add: genAdd, sub: genSub, mul: genMul, div: genDiv, pattern: genPattern, money: genMoney };
 
   // Tidsgrense i sekunder for våpenpremie (alt riktig OG innenfor tiden)
@@ -184,6 +206,10 @@
   }
 
   function makeTask(ordinal, type) {
+    if (type === 'goat') {
+      // Bukkekampen er én duell i stedet for fem oppgaver; teller som siste oppgave i blokken
+      return { ordinal: PER_TYPE - 1, level: 0, type: 'goat', kind: 'duel', text: '', hint: '', answers: [], options: [], limit: 0, par: 0 };
+    }
     const L = LEVELS[Math.min(ordinal, LEVELS.length - 1)];
     const g = GENERATORS[type](L);
     const kind = (type === 'div' || type === 'money') ? 'range' : 'sheep';
@@ -213,10 +239,11 @@
   // En runde = én blokk med PER_TYPE oppgaver for hver valgte type (typene i tilfeldig rekkefølge).
   // Vanskeligheten øker innen hver blokk. Våpenpremie kan dermed vinnes etter hver blokk og brukes videre.
   function makeRound(types) {
-    types = (types && types.length ? types : TYPE_IDS).filter(function (t) { return GENERATORS[t]; });
+    types = (types && types.length ? types : TYPE_IDS).filter(function (t) { return GENERATORS[t] || t === 'goat'; });
     if (!types.length) types = TYPE_IDS.slice();
     const tasks = [];
     shuffle(types).forEach(function (type) {
+      if (type === 'goat') { tasks.push(makeTask(PER_TYPE - 1, 'goat')); return; }
       let lastText = '';
       for (let i = 0; i < PER_TYPE; i++) {
         let t, guard = 0;
@@ -255,7 +282,7 @@
 
   const api = {
     PER_TYPE: PER_TYPE, TYPES: TYPES, TYPE_IDS: TYPE_IDS,
-    makeRound: makeRound, makeTask: makeTask, check: check, scoreTask: scoreTask
+    makeRound: makeRound, makeTask: makeTask, makeDuelQuestion: makeDuelQuestion, check: check, scoreTask: scoreTask
   };
   root.MathGen = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

@@ -60,7 +60,14 @@
         impact: [0xffd23a, 0xfff3a0, 0xffb81c, 0xffffff], n: 34, speed: 3.8, up: 6.5,
         splat: { color: 0xffc21a, size: 1.6, life: 7 },
         muzzle: [0xffd23a, 0xfff3a0], kick: 1.2, shake: 0,
-        sparkle: { colors: [0xffe27a, 0xffffff, 0xffd23a], rate: 18 }, glint: { color: 0xb07a00 } } }
+        sparkle: { colors: [0xffe27a, 0xffffff, 0xffd23a], rate: 18 }, glint: { color: 0xb07a00 } } },
+    { id: 'sling', name: 'Steinslynge', icon: '🪨', type: 'goat', color: '#8d9097',
+      desc: 'Slynger harde steiner. Bukken rekker ikke unna!',
+      tracer: 0xb9bcc4, flash: 0xdddddd, sfx: { f: 260, to: 70, type: 'triangle', noise: 1200, vol: 0.16 }, build: 'sling',
+      fx: { proj: 'ball', pcolor: 0x8d9097, psize: 0.13, trail: [0xb9bcc4, 0x8d9097], tracer: 0,
+        impact: [0x8d9097, 0xb9bcc4, 0xd9d2c4, 0x6b5a45], n: 20, speed: 3.2, up: 4.5,
+        splat: { color: 0x6b5a45, size: 1.0, life: 4 },
+        muzzle: [0xb9bcc4, 0xd9d2c4], kick: 1.4, shake: 0.1, sparkle: null, glint: null } }
   ];
 
   function byId(id) {
@@ -93,7 +100,30 @@
     put(g, new THREE.BoxGeometry(0.15, 0.15, 0.45), mat(0xe03b3b, { shininess: 5 }), 0.02, -0.24, 0.42, -0.15);
   }
 
+  // Sylinder mellom to punkter (brukes til greiner og strikk)
+  function limb(g, a, b, r, material) {
+    const va = new THREE.Vector3(a[0], a[1], a[2]), vb = new THREE.Vector3(b[0], b[1], b[2]);
+    const dir = vb.clone().sub(va), len = dir.length();
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 7), material);
+    m.position.copy(va).addScaledVector(dir, 0.5);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+    g.add(m);
+    return m;
+  }
+
   const builders = {
+    sling: function (g) {
+      const wood = mat(0x8a5a2b, { shininess: 20 }), band = mat(0x2a2428, { shininess: 5 });
+      limb(g, [0, -0.12, 0.04], [0, 0.1, -0.28], 0.042, wood);
+      limb(g, [0, 0.1, -0.28], [-0.11, 0.26, -0.42], 0.03, wood);
+      limb(g, [0, 0.1, -0.28], [0.11, 0.26, -0.42], 0.03, wood);
+      limb(g, [-0.11, 0.26, -0.42], [0, 0.17, -0.1], 0.009, band);
+      limb(g, [0.11, 0.26, -0.42], [0, 0.17, -0.1], 0.009, band);
+      put(g, new THREE.BoxGeometry(0.07, 0.025, 0.05), mat(0x7a4a2b), 0, 0.17, -0.1);
+      put(g, new THREE.SphereGeometry(0.05, 10, 8), mat(0x8d9097, { shininess: 15 }), 0, 0.21, -0.12);
+      arm(g, 0x6b4a2b);
+      return -0.52;
+    },
     blaster: function (g) {
       put(g, new THREE.BoxGeometry(0.13, 0.16, 0.5), mat(0x2b6fe0), 0, 0, 0);
       put(g, new THREE.BoxGeometry(0.135, 0.03, 0.3), mat(0xffffff), 0, 0.02, -0.02);

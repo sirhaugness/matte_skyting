@@ -105,6 +105,13 @@
     wrong: function () {
       tone({ f: 220, to: 110, dur: 0.3, type: 'sawtooth', vol: 0.14 });
     },
+    thud: function () {
+      noise({ dur: 0.2, vol: 0.5, freq: 170, q: 0.5 });
+      tone({ f: 95, to: 38, dur: 0.24, type: 'sine', vol: 0.35 });
+    },
+    whoosh: function () { noise({ dur: 0.2, vol: 0.2, freq: 1700, q: 0.4 }); },
+    snort: function () { noise({ dur: 0.28, vol: 0.28, freq: 650, q: 0.6 }); tone({ f: 120, to: 70, dur: 0.25, type: 'sawtooth', vol: 0.08 }); },
+    fall: function () { tone({ f: 640, to: 70, dur: 1.0, type: 'triangle', vol: 0.2 }); },
     coin: function () {
       tone({ f: 1568, dur: 0.12, type: 'square', vol: 0.08 });
       tone({ f: 2093, dur: 0.22, type: 'square', vol: 0.08, delay: 0.07 });

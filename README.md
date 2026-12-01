@@ -20,6 +20,16 @@ Velges på startsiden (minst én). Hver valgte type er en blokk med 5 oppgaver m
 | ➗ Dele | `6 ÷ 3 = X`: skytebane med 6 appelsiner. Skyt så mange som svaret er (de blir blå, og tallet i stykket teller opp). Skyt så blinken «Svaret er avgitt». |
 | 🔢 Tallmønster | `4, 8, 12, X`: steg er minst 3. Skyt sauen med tallet som mangler. |
 | 💰 Penger | `X kr = 35 kr`: mynter og sedler på skytebanen. Skyt dem som blir 35 kr (summen telles opp), og så blinken. |
+| 🐐 Bukkekamp | En rask 2D-duell: Leo mot en stor, svart steinbukk på kanten av et stup. Se egen seksjon under. |
+
+## Bukkekamp
+Leo står på en klippe og bukken står mellom ham og et stup bak seg. Et enkelt stykke (f.eks. `11 + 5 = ?`) vises øverst med tre svaralternativer nederst. Svar ved å **klikke eller trykke** på alternativet, eller med tastene **1, 2, 3** (også ← ↓ →).
+- **Riktig svar:** Leo kaster en stein på bukken, og bukken rykker ett steg bakover mot stupet.
+- **Feil svar eller for sakte:** bukken gjør et lite byks nærmere Leo.
+- **Bukken faller utfor stupet = seier. Kommer den helt inntil Leo og får et nytt feil, stanger den ham utfor = tapt.**
+- Tiden per stykke begynner på 4,8 sekunder og blir kortere for hvert riktige svar (ned til 2,8 s). Stykkene blir litt vanskeligere underveis.
+- Score 0–500 etter seier/tap, antall riktige og hvor raskt. Premie: **Steinslynge** (vinn uten en eneste feil og med snitt under 3 sekunder).
+- Duellen telles som én blokk i runden og får resultatskjerm med scorebar som de andre typene.
 
 ## Poeng
 Per oppgave, maks 100 (maks 500 per type i en runde):
@@ -30,7 +40,7 @@ Per oppgave, maks 100 (maks 500 per type i en runde):
 - Highscore per oppgavetype vises på startsiden (lagres i nettleseren).
 
 ## Våpen (premier)
-Hver oppgavetype har et våpen som premie: Solstråle (Pluss), Isblaster (Minus), Rakettkaster (Gange), Appelsinkanon (Dele), Regnbuekanon (Tallmønster), Gullpistolen (Penger).
+Hver oppgavetype har et våpen som premie: Solstråle (Pluss), Isblaster (Minus), Rakettkaster (Gange), Appelsinkanon (Dele), Regnbuekanon (Tallmønster), Gullpistolen (Penger), Steinslynge (Bukkekamp).
 **Krav:** alle 5 oppgavene av typen riktig første gang (0 feil) **og** hver innenfor tidsgrensen.
 Våpenet vinnes **med en gang** blokken er ferdig, velges automatisk, brukes i de neste oppgavene og huskes (lagres i nettleseren) til neste gang.
 
@@ -55,6 +65,7 @@ Hvis musen ikke kan låses: piltaster sikter, F skyter.
 - `js/game.js` – 3D-verden, sauer, skytebane, skyting, spillflyt
 - `js/weapons.js` – våpendata og 3D-modeller
 - `js/menu.js` – startmeny, våpenvalg og sluttskjerm
+- `js/duel.js` og `js/duel-art.js` – Bukkekampen (2D-duell i SVG): logikk, animasjon og tegninger
 - `js/store.js` – lagring (highscore, våpen, valgte typer) i localStorage
 - `js/audio.js` – lydeffekter (WebAudio)
 - `style.css`, `index.html`
