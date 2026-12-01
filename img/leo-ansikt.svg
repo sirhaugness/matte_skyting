@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Leo: tegneseriefigur (hode og skuldre) med gjennomsiktig bakgrunn. Tegnet for spillet "Leo og Mattesauene". -->
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <!-- Former brukes både til hvit klistremerke-kant og selve tegningen -->
+    <path id="backHair" d="M304 612 L284 582 L300 562 C246 504 232 420 262 352 C292 262 380 196 468 186 C504 140 586 132 624 172 C708 160 792 216 802 306 C846 372 836 470 788 546 L802 568 L774 592 L742 622 Z"/>
+    <path id="head" d="M512 300 C640 300 704 390 704 520 C704 650 640 770 566 804 C540 816 484 816 458 804 C384 770 320 650 320 520 C320 390 384 300 512 300 Z"/>
+    <path id="neck" d="M446 760 L446 884 C446 906 578 906 578 884 L578 760 Z"/>
+    <path id="shirt" d="M186 982 C186 912 300 876 446 872 C482 914 542 914 578 872 C724 876 838 912 838 982 C700 1012 324 1012 186 982 Z"/>
+    <path id="fringe" d="M344 600 C292 540 286 440 320 358 C350 268 430 212 520 202 C600 192 692 228 724 310 C748 366 746 444 730 524 C714 474 702 414 660 382 C610 350 540 360 490 396 C440 432 404 482 380 536 C368 560 356 584 344 600 Z"/>
+    <path id="tuftTop1" d="M458 228 C434 190 438 146 478 134 C508 128 518 160 502 182 C494 196 512 206 524 216 Z"/>
+    <path id="tuftTop2" d="M594 208 C588 168 608 132 648 128 C676 126 678 158 664 178 C656 192 678 202 690 216 Z"/>
+    <path id="tuftRight" d="M704 262 C744 216 794 200 826 214 C838 234 814 242 796 252 C780 264 774 284 764 304 Z"/>
+    <path id="tuftLeft" d="M318 392 C270 382 232 410 226 452 C240 470 262 454 280 454 C296 454 312 464 324 476 Z"/>
+    <path id="sideR" d="M702 520 C730 540 738 584 722 620 C710 596 704 560 702 520 Z"/>
+    <path id="sideL" d="M342 556 C312 572 304 608 320 636 C338 616 346 586 342 556 Z"/>
+
+    <clipPath id="clipHead"><use xlink:href="#head"/></clipPath>
+    <clipPath id="clipNeck"><use xlink:href="#neck"/></clipPath>
+
+    <radialGradient id="skin" cx="46%" cy="44%" r="62%">
+      <stop offset="0" stop-color="#ffe0c8"/>
+      <stop offset="0.7" stop-color="#f9cfb0"/>
+      <stop offset="1" stop-color="#eebc9a"/>
+    </radialGradient>
+    <linearGradient id="hairGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f0b957"/>
+      <stop offset="1" stop-color="#d9972f"/>
+    </linearGradient>
+    <linearGradient id="shirtGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e5483f"/>
+      <stop offset="1" stop-color="#c22f2f"/>
+    </linearGradient>
+    <filter id="soft" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="8" stdDeviation="9" flood-color="#1b2a49" flood-opacity="0.28"/>
+    </filter>
+  </defs>
+
+  <g transform="translate(0,-34)">
+    <!-- Hvit klistremerke-kant rundt hele figuren, med myk skygge -->
+    <g filter="url(#soft)" fill="#ffffff" stroke="#ffffff" stroke-width="34" stroke-linejoin="round">
+      <use xlink:href="#backHair"/><use xlink:href="#head"/><use xlink:href="#neck"/><use xlink:href="#shirt"/>
+      <use xlink:href="#fringe"/><use xlink:href="#tuftTop1"/><use xlink:href="#tuftTop2"/><use xlink:href="#tuftRight"/><use xlink:href="#tuftLeft"/>
+      <circle cx="316" cy="548" r="34"/><circle cx="708" cy="548" r="34"/>
+    </g>
+
+    <g stroke="#3a2519" stroke-width="7" stroke-linejoin="round" stroke-linecap="round">
+      <!-- Hår bak hodet -->
+      <use xlink:href="#backHair" fill="#c98a35"/>
+
+      <!-- Skuldre / genser -->
+      <use xlink:href="#shirt" fill="url(#shirtGrad)"/>
+      <path d="M446 872 C482 914 542 914 578 872 C560 892 534 900 512 900 C490 900 464 892 446 872 Z" fill="#8f2323" stroke-width="5"/>
+      <path d="M262 960 C320 934 392 926 446 930 M762 960 C704 934 632 926 578 930" fill="none" stroke="#a52a2a" stroke-width="6" opacity="0.7"/>
+
+      <!-- Hals -->
+      <use xlink:href="#neck" fill="#f1c3a3"/>
+      <g clip-path="url(#clipNeck)" stroke="none"><ellipse cx="512" cy="790" rx="130" ry="56" fill="#cf9373" opacity="0.55"/></g>
+
+      <!-- Ører -->
+      <ellipse cx="318" cy="548" rx="30" ry="44" fill="#f6cbac"/>
+      <ellipse cx="706" cy="548" rx="30" ry="44" fill="#f6cbac"/>
+      <ellipse cx="320" cy="552" rx="14" ry="26" fill="#eba08f" stroke="none" opacity="0.7"/>
+      <ellipse cx="704" cy="552" rx="14" ry="26" fill="#eba08f" stroke="none" opacity="0.7"/>
+
+      <!-- Hode -->
+      <use xlink:href="#head" fill="url(#skin)"/>
+    </g>
+
+    <!-- Ansiktsdetaljer -->
+    <g stroke-linecap="round" stroke-linejoin="round">
+      <!-- Kinn -->
+      <ellipse cx="388" cy="668" rx="52" ry="30" fill="#ff8f7f" opacity="0.38"/>
+      <ellipse cx="636" cy="668" rx="52" ry="30" fill="#ff8f7f" opacity="0.38"/>
+      <ellipse cx="512" cy="654" rx="38" ry="24" fill="#ff9a88" opacity="0.4"/>
+      <!-- Fregner -->
+      <g fill="#c8744a" opacity="0.85">
+        <circle cx="400" cy="640" r="5"/><circle cx="426" cy="656" r="4.5"/><circle cx="446" cy="630" r="4"/><circle cx="380" cy="664" r="4"/>
+        <circle cx="412" cy="684" r="4.5"/><circle cx="442" cy="692" r="4"/><circle cx="360" cy="636" r="3.5"/>
+        <circle cx="624" cy="640" r="5"/><circle cx="598" cy="656" r="4.5"/><circle cx="578" cy="630" r="4"/><circle cx="644" cy="664" r="4"/>
+        <circle cx="612" cy="684" r="4.5"/><circle cx="582" cy="692" r="4"/><circle cx="664" cy="636" r="3.5"/>
+        <circle cx="488" cy="610" r="4"/><circle cx="512" cy="618" r="4.5"/><circle cx="536" cy="610" r="4"/><circle cx="500" cy="634" r="3.5"/><circle cx="526" cy="636" r="3.5"/>
+      </g>
+
+      <!-- Øyne (venstre og høyre) -->
+      <g id="eyeL">
+        <ellipse cx="434" cy="564" rx="54" ry="48" fill="#ffffff" stroke="#3a2519" stroke-width="6"/>
+        <circle cx="436" cy="568" r="33" fill="#86b6cf"/>
+        <circle cx="436" cy="568" r="33" fill="none" stroke="#4d86a8" stroke-width="6"/>
+        <circle cx="436" cy="568" r="16" fill="#1f2630"/>
+        <circle cx="424" cy="554" r="10" fill="#ffffff"/><circle cx="450" cy="582" r="5" fill="#ffffff"/>
+        <path d="M378 552 Q434 506 492 546" fill="none" stroke="#3a2519" stroke-width="8"/>
+        <path d="M378 560 L366 548" fill="none" stroke="#3a2519" stroke-width="6"/>
+      </g>
+      <g id="eyeR">
+        <ellipse cx="590" cy="564" rx="54" ry="48" fill="#ffffff" stroke="#3a2519" stroke-width="6"/>
+        <circle cx="592" cy="568" r="33" fill="#86b6cf"/>
+        <circle cx="592" cy="568" r="33" fill="none" stroke="#4d86a8" stroke-width="6"/>
+        <circle cx="592" cy="568" r="16" fill="#1f2630"/>
+        <circle cx="580" cy="554" r="10" fill="#ffffff"/><circle cx="606" cy="582" r="5" fill="#ffffff"/>
+        <path d="M532 546 Q590 506 646 552" fill="none" stroke="#3a2519" stroke-width="8"/>
+        <path d="M646 560 L658 548" fill="none" stroke="#3a2519" stroke-width="6"/>
+      </g>
+
+      <!-- Øyenbryn (litt løftet på høyre side: frekk og blid) -->
+      <path d="M376 498 Q430 470 488 488" fill="none" stroke="#c4964f" stroke-width="12"/>
+      <path d="M536 486 Q594 468 648 498" fill="none" stroke="#c4964f" stroke-width="12"/>
+
+      <!-- Nese -->
+      <path d="M512 598 Q500 640 486 660 Q512 678 540 660" fill="none" stroke="#b5775a" stroke-width="6"/>
+      <ellipse cx="500" cy="668" rx="4.5" ry="3" fill="#b5775a" stroke="none"/><ellipse cx="524" cy="668" rx="4.5" ry="3" fill="#b5775a" stroke="none"/>
+
+      <!-- Munn: lite skjevt smil -->
+      <path d="M452 728 Q508 770 574 722" fill="none" stroke="#7c3f3f" stroke-width="9"/>
+      <path d="M488 744 Q514 764 546 740" fill="none" stroke="#e8a0aa" stroke-width="10" opacity="0.9"/>
+      <path d="M574 722 Q584 716 590 706" fill="none" stroke="#7c3f3f" stroke-width="6"/>
+    </g>
+
+    <!-- Skygge fra luggen på pannen -->
+    <g clip-path="url(#clipHead)">
+      <use xlink:href="#fringe" fill="#7a4a2a" opacity="0.28" transform="translate(0,22)"/>
+    </g>
+
+    <!-- Forhår -->
+    <g stroke="#3a2519" stroke-width="7" stroke-linejoin="round" stroke-linecap="round">
+      <use xlink:href="#sideL" fill="url(#hairGrad)"/>
+      <use xlink:href="#sideR" fill="url(#hairGrad)"/>
+      <use xlink:href="#tuftLeft" fill="url(#hairGrad)"/>
+      <use xlink:href="#tuftRight" fill="url(#hairGrad)"/>
+      <use xlink:href="#tuftTop2" fill="url(#hairGrad)"/>
+      <use xlink:href="#tuftTop1" fill="url(#hairGrad)"/>
+      <use xlink:href="#fringe" fill="url(#hairGrad)"/>
+    </g>
+    <!-- Hårstrå: mørke linjer og lyse høydepunkter som følger sveipet -->
+    <g fill="none" stroke-linecap="round">
+      <g stroke="#b9792a" stroke-width="7" opacity="0.85">
+        <path d="M712 340 C632 336 530 386 440 484"/>
+        <path d="M672 284 C576 292 478 346 396 440"/>
+        <path d="M586 240 C500 262 424 316 366 404"/>
+        <path d="M706 410 C650 400 590 420 540 450"/>
+        <path d="M740 430 C736 470 730 500 724 520"/>
+        <path d="M498 200 C484 214 476 226 470 240"/>
+      </g>
+      <g stroke="#ffd98a" stroke-width="9" opacity="0.9">
+        <path d="M700 316 C616 312 516 360 452 436"/>
+        <path d="M650 262 C566 270 480 318 420 392"/>
+        <path d="M560 226 C500 240 440 280 396 340"/>
+        <path d="M690 382 C640 378 588 396 548 420"/>
+      </g>
+    </g>
+    <!-- Små uregjerlige hårstrå som stikker ut -->
+    <g fill="none" stroke="#3a2519" stroke-width="5" stroke-linecap="round">
+      <path d="M520 150 C528 128 548 118 566 124"/>
+      <path d="M690 170 C708 150 734 150 748 164"/>
+      <path d="M262 420 C240 410 224 414 214 428"/>
+      <path d="M800 300 C826 296 842 306 846 322"/>
+    </g>
+  </g>
+</svg>

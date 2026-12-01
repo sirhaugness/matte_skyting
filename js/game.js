@@ -40,10 +40,10 @@
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.autoClear = false;
 
-  const SKY = 0xbfe3ff;
+  const SKY = 0xe3f2ff;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(SKY);
-  scene.fog = new THREE.Fog(SKY, 30, 120);
+  scene.fog = new THREE.Fog(SKY, 35, 135);
 
   const camera = new THREE.PerspectiveCamera(75, 1, 0.1, 400);
   camera.rotation.order = 'YXZ';
@@ -89,6 +89,30 @@
     t.anisotropy = 4;
     return t;
   }
+  // Planketekstur med årer og knaster. repeatX = hvor mange ganger den gjentas langs lengden.
+  function woodTexture(base, repeatX) {
+    const t = canvasTex(128, 128, function (ctx, w, h) {
+      ctx.fillStyle = base; ctx.fillRect(0, 0, w, h);
+      for (let i = 0; i < 26; i++) {
+        const y = Math.random() * h;
+        ctx.strokeStyle = Math.random() < 0.6 ? 'rgba(70,40,15,0.16)' : 'rgba(255,230,180,0.14)';
+        ctx.lineWidth = 1 + Math.random() * 2;
+        ctx.beginPath(); ctx.moveTo(0, y);
+        ctx.bezierCurveTo(w * 0.3, y + (Math.random() - 0.5) * 8, w * 0.7, y + (Math.random() - 0.5) * 8, w, y + (Math.random() - 0.5) * 4);
+        ctx.stroke();
+      }
+      for (let i = 0; i < 2; i++) {
+        const x = Math.random() * w, y = Math.random() * h;
+        ctx.strokeStyle = 'rgba(60,35,12,0.3)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.ellipse(x, y, 7, 4, 0, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(60,35,12,0.18)'; ctx.fillRect(0, 0, w, 3); ctx.fillRect(0, h - 3, w, 3);
+    });
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(repeatX || 1, 1);
+    return t;
+  }
+
   function roundRect(ctx, x, y, w, h, r) {
     ctx.beginPath();
     ctx.moveTo(x + r, y);
@@ -102,8 +126,8 @@
   /* ------------------------------------------------------------------ */
   /* Lys                                                                 */
   /* ------------------------------------------------------------------ */
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x6f9a4a, 0.85));
-  const sun = new THREE.DirectionalLight(0xfff0cc, 0.8);
+  scene.add(new THREE.HemisphereLight(0xdff0ff, 0x6f9a4a, 0.9));
+  const sun = new THREE.DirectionalLight(0xfff1d0, 0.95);
   sun.position.set(22, 38, 14);
   sun.castShadow = true;
   sun.shadow.mapSize.set(COARSE ? 1024 : 2048, COARSE ? 1024 : 2048);
@@ -112,6 +136,9 @@
   sun.shadow.camera.near = 5; sun.shadow.camera.far = 100;
   sun.shadow.bias = -0.0008;
   scene.add(sun);
+  const fill = new THREE.DirectionalLight(0xbcd8ff, 0.28);   // kjølig motlys gir mer dybde
+  fill.position.set(-18, 12, -22);
+  scene.add(fill);
 
   /* ------------------------------------------------------------------ */
   /* Verden                                                              */
@@ -153,7 +180,7 @@
 
   function buildFence() {
     const half = ARENA + 0.6;
-    const wood = new THREE.MeshLambertMaterial({ color: 0xb98a55 });
+    const wood = new THREE.MeshLambertMaterial({ map: woodTexture('#b98a55', 22) });
     const postGeo = new THREE.BoxGeometry(0.2, 1.3, 0.2);
     const sides = [
       { x: 0, z: -half, ry: 0 }, { x: 0, z: half, ry: 0 },
@@ -196,17 +223,20 @@
 
   const clouds = [];
   function buildClouds() {
-    const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.92, fog: false });
-    for (let i = 0; i < 9; i++) {
+    const top = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, fog: false });
+    const under = new THREE.MeshBasicMaterial({ color: 0xd5e3f3, transparent: true, opacity: 0.95, fog: false });
+    for (let i = 0; i < 11; i++) {
       const g = new THREE.Group();
-      const n = 4 + Math.floor(wr(0, 3));
+      const n = 5 + Math.floor(wr(0, 4));
       for (let j = 0; j < n; j++) {
-        const s = new THREE.Mesh(new THREE.SphereGeometry(wr(3, 6), 10, 8), mat);
-        s.position.set(j * 4.2 - n * 2, wr(-1, 1.5), wr(-2, 2));
-        s.scale.y = 0.6;
-        g.add(s);
+        const r = wr(3.2, 6.5);
+        const x = j * 4.2 - n * 2;
+        const u = new THREE.Mesh(new THREE.SphereGeometry(r * 0.9, 10, 8), under);
+        u.position.set(x, wr(-2.2, -1.4), wr(-1.5, 1.5)); u.scale.y = 0.45; g.add(u);
+        const p = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 9), top);
+        p.position.set(x, wr(-0.5, 1.8), wr(-2, 2)); p.scale.y = 0.62; g.add(p);
       }
-      g.position.set(wr(-110, 110), wr(38, 55), wr(-110, 60));
+      g.position.set(wr(-120, 120), wr(38, 58), wr(-120, 60));
       scene.add(g);
       clouds.push(g);
     }
@@ -230,7 +260,9 @@
 
   function buildObstacles() {
     const trunkMat = new THREE.MeshLambertMaterial({ color: 0x6b4a2b });
-    const greens = [0x2f7a3a, 0x3a8a43, 0x276b34].map(function (c) { return new THREE.MeshPhongMaterial({ color: c, flatShading: true, shininess: 0 }); });
+    const greens = [[0x2a6e36, 0x34803f, 0x45a04f], [0x2f7a3a, 0x3a8a43, 0x4fae58], [0x246430, 0x2f7a3a, 0x3f9448]].map(function (set) {
+      return set.map(function (c) { return new THREE.MeshPhongMaterial({ color: c, flatShading: true, shininess: 0 }); });
+    });
     const trunkGeo = new THREE.CylinderGeometry(0.25, 0.38, 1.6, 8);
     const cone1 = new THREE.ConeGeometry(1.8, 2.4, 8);
     const cone2 = new THREE.ConeGeometry(1.4, 2.1, 8);
@@ -240,8 +272,8 @@
       const g = new THREE.Group();
       const t = new THREE.Mesh(trunkGeo, trunkMat); t.position.y = 0.8; g.add(t);
       const m = greens[Math.floor(wr(0, 3))];
-      [[cone1, 2.5], [cone2, 3.9], [cone3, 5.1]].forEach(function (c) {
-        const cm = new THREE.Mesh(c[0], m); cm.position.y = c[1]; g.add(cm);
+      [[cone1, 2.5, 0], [cone2, 3.9, 1], [cone3, 5.1, 2]].forEach(function (c) {
+        const cm = new THREE.Mesh(c[0], m[c[2]]); cm.position.y = c[1]; g.add(cm);
       });
       g.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
       g.position.set(x, 0, z); g.scale.setScalar(s); g.rotation.y = wr(0, 6);
@@ -314,7 +346,161 @@
     scene.add(g);
   }
 
+  const butterflies = [];
+  let windBlades = null;
+  function buildSky() {
+    const tex = canvasTex(8, 256, function (ctx, w, h) {
+      const g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, '#2f78d6'); g.addColorStop(0.35, '#68b0f3'); g.addColorStop(0.62, '#a9d8ff');
+      g.addColorStop(0.82, '#dff1ff'); g.addColorStop(1, '#f2f9ff');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    });
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(360, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2),
+      new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false, depthWrite: false }));
+    dome.renderOrder = -2;
+    scene.add(dome);
+    // Sol med glød
+    const glow = canvasTex(128, 128, function (ctx, w, h) {
+      const g = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+      g.addColorStop(0, 'rgba(255,255,240,1)'); g.addColorStop(0.18, 'rgba(255,240,190,0.9)');
+      g.addColorStop(0.45, 'rgba(255,220,140,0.28)'); g.addColorStop(1, 'rgba(255,220,140,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    });
+    const sunSpr = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, transparent: true, fog: false, depthWrite: false, blending: THREE.AdditiveBlending }));
+    sunSpr.position.copy(sun.position).normalize().multiplyScalar(320);
+    sunSpr.scale.set(120, 120, 1);
+    scene.add(sunSpr);
+  }
+
+  function buildDecor() {
+    const r2 = mulberry32(777);
+    const R = function (a, b) { return a + r2() * (b - a); };
+
+    // Klippede gressstriper over beitet
+    const stripeTex = canvasTex(64, 8, function (ctx, w, h) {
+      ctx.fillStyle = 'rgba(255,255,255,0.10)'; ctx.fillRect(0, 0, w / 2, h);
+      ctx.fillStyle = 'rgba(0,40,0,0.09)'; ctx.fillRect(w / 2, 0, w / 2, h);
+    });
+    stripeTex.wrapS = stripeTex.wrapT = THREE.RepeatWrapping;
+    stripeTex.repeat.set(7, 1);
+    const stripes = new THREE.Mesh(new THREE.PlaneGeometry(ARENA * 2 + 2, ARENA * 2 + 2),
+      new THREE.MeshBasicMaterial({ map: stripeTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
+    stripes.rotation.x = -Math.PI / 2; stripes.position.y = 0.012;
+    scene.add(stripes);
+
+    // Jordsti fra start mot blinken
+    const pathTex = canvasTex(128, 256, function (ctx, w, h) {
+      const g = ctx.createLinearGradient(0, 0, w, 0);
+      g.addColorStop(0, 'rgba(150,115,70,0)'); g.addColorStop(0.2, 'rgba(150,115,70,0.85)');
+      g.addColorStop(0.8, 'rgba(150,115,70,0.85)'); g.addColorStop(1, 'rgba(150,115,70,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+      for (let i = 0; i < 700; i++) {
+        ctx.fillStyle = Math.random() < 0.5 ? 'rgba(90,65,35,0.35)' : 'rgba(210,180,125,0.45)';
+        const x = w * 0.2 + Math.random() * w * 0.6, y = Math.random() * h;
+        ctx.fillRect(x, y, 1 + Math.random() * 2.5, 1 + Math.random() * 2);
+      }
+    });
+    const path = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 36),
+      new THREE.MeshBasicMaterial({ map: pathTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    path.rotation.x = -Math.PI / 2; path.position.set(0, 0.02, 1);
+    scene.add(path);
+
+    // Gresstotter (instansiert = billig)
+    const spots = COARSE ? 800 : 1500;
+    const tufts = new THREE.InstancedMesh(new THREE.ConeGeometry(0.035, 0.26, 3).translate(0, 0.13, 0), new THREE.MeshLambertMaterial({ color: 0xffffff }), spots * 3);
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), eu = new THREE.Euler(), pos = new THREE.Vector3(), scl = new THREE.Vector3(), col = new THREE.Color();
+    let n = 0;
+    for (let i = 0; i < spots; i++) {
+      const cx = R(-ARENA - 9, ARENA + 9), cz = R(-ARENA - 9, ARENA + 9);
+      if (Math.abs(cx) < 2.2 && cz > -17 && cz < 19) continue;      // ikke på stien
+      for (let k = 0; k < 3; k++) {
+        pos.set(cx + R(-0.15, 0.15), 0, cz + R(-0.15, 0.15));
+        eu.set(R(-0.35, 0.35), R(0, 6.28), R(-0.35, 0.35)); q.setFromEuler(eu);
+        scl.setScalar(R(0.7, 1.3));
+        m4.compose(pos, q, scl);
+        tufts.setMatrixAt(n, m4);
+        col.setHSL(R(0.2, 0.32), R(0.5, 0.7), R(0.26, 0.44));
+        tufts.setColorAt(n, col);
+        n++;
+      }
+    }
+    tufts.count = n;
+    tufts.instanceMatrix.needsUpdate = true;
+    if (tufts.instanceColor) tufts.instanceColor.needsUpdate = true;
+    scene.add(tufts);
+
+    // Busker langs gjerdet
+    const bushMat = [0x2f7a3a, 0x3a8a43, 0x4a9a4a].map(function (c) { return new THREE.MeshPhongMaterial({ color: c, flatShading: true, shininess: 0 }); });
+    for (let i = 0; i < (COARSE ? 12 : 22); i++) {
+      const side = Math.floor(R(0, 4)), t = R(-ARENA, ARENA), off = ARENA + R(0.9, 2.4);
+      const g = new THREE.Group();
+      for (let k = 0; k < 3; k++) {
+        const b = new THREE.Mesh(new THREE.SphereGeometry(R(0.45, 0.85), 8, 6), bushMat[k]);
+        b.position.set(R(-0.6, 0.6), R(0.3, 0.6), R(-0.6, 0.6)); b.castShadow = true;
+        g.add(b);
+      }
+      if (side === 0) g.position.set(t, 0, -off); else if (side === 1) g.position.set(t, 0, off);
+      else if (side === 2) g.position.set(-off, 0, t); else g.position.set(off, 0, t);
+      scene.add(g);
+    }
+
+    // Vindmølle med snurrende vinger
+    (function () {
+      const g = new THREE.Group();
+      const stone = new THREE.MeshLambertMaterial({ color: 0xeee6d2 });
+      const tower = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 2.6, 10, 10), stone); tower.position.y = 5; g.add(tower);
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(2.2, 2.8, 10), new THREE.MeshLambertMaterial({ color: 0xb8322b })); roof.position.y = 11.3; g.add(roof);
+      const door = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.9, 0.3), new THREE.MeshLambertMaterial({ color: 0x7a4a2b })); door.position.set(0, 0.95, 2.5); g.add(door);
+      const win = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.9, 0.3), new THREE.MeshLambertMaterial({ color: 0x4a6fa8 })); win.position.set(0, 5.5, 2.05); g.add(win);
+      const hub = new THREE.Group(); hub.position.set(0, 9.6, 2.1); g.add(hub);
+      hub.add(new THREE.Mesh(new THREE.SphereGeometry(0.45, 10, 8), new THREE.MeshLambertMaterial({ color: 0x5a3b22 })));
+      const woodM = new THREE.MeshLambertMaterial({ color: 0x8a5a2b }), cloth = new THREE.MeshLambertMaterial({ color: 0xfff6e6, side: THREE.DoubleSide });
+      for (let i = 0; i < 4; i++) {
+        const arm = new THREE.Group(); arm.rotation.z = i * Math.PI / 2;
+        const frame = new THREE.Mesh(new THREE.BoxGeometry(0.28, 7.6, 0.14), woodM); frame.position.y = 3.8; arm.add(frame);
+        const sail = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 5.4), cloth); sail.position.set(0.85, 4.1, 0.08); arm.add(sail);
+        hub.add(arm);
+      }
+      windBlades = hub;
+      g.traverse(function (o) { if (o.isMesh) o.castShadow = true; });
+      g.position.set(36, 0, -26);
+      g.rotation.y = Math.atan2(-36, 26);
+      scene.add(g);
+    })();
+
+    // Sommerfugler
+    const wingGeo = new THREE.PlaneGeometry(0.22, 0.16).rotateX(-Math.PI / 2);
+    for (let i = 0; i < (COARSE ? 4 : 9); i++) {
+      const g = new THREE.Group();
+      const wm = new THREE.MeshBasicMaterial({ color: [0xffd23f, 0xff8fc0, 0xffffff, 0x8fd0ff, 0xffa24a][i % 5], side: THREE.DoubleSide });
+      const pl = new THREE.Group(), pr = new THREE.Group();
+      const wl = new THREE.Mesh(wingGeo, wm); wl.position.x = -0.11; pl.add(wl);
+      const wR = new THREE.Mesh(wingGeo, wm); wR.position.x = 0.11; pr.add(wR);
+      g.add(pl); g.add(pr);
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.16, 5).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x3a2c26 }));
+      g.add(body);
+      g.userData = { cx: R(-15, 15), cz: R(-15, 12), ph: R(0, 6.28), speed: R(0.25, 0.5), pl: pl, pr: pr };
+      scene.add(g);
+      butterflies.push(g);
+    }
+  }
+
+  let decorT = 0;
+  function animateDecor(dt) {
+    decorT += dt;
+    if (windBlades) windBlades.rotation.z += dt * 0.5;
+    for (let i = 0; i < butterflies.length; i++) {
+      const b = butterflies[i], u = b.userData, t = decorT * u.speed + u.ph;
+      b.position.set(u.cx + Math.sin(t) * 4, 1.1 + Math.sin(t * 2.3) * 0.5, u.cz + Math.cos(t * 0.8) * 4);
+      b.rotation.y = Math.atan2(Math.cos(t) * 4, -Math.sin(t * 0.8) * 3.2);
+      const a = 0.25 + Math.sin(decorT * 24 + u.ph) * 0.7;
+      u.pl.rotation.z = a; u.pr.rotation.z = -a;
+    }
+    for (let i = 0; i < rangeFlags.length; i++) rangeFlags[i].rotation.y = Math.sin(decorT * 3 + i * 1.7) * 0.35;
+  }
+
   buildGround(); buildFence(); buildHills(); buildClouds(); buildObstacles(); buildFlowers(); buildBarn();
+  buildSky(); buildDecor();
 
   /* ---------------- Blinken «Svaret er avgitt» ---------------- */
   const targetGroup = new THREE.Group();
@@ -358,9 +544,10 @@
   /* ---------------- Skytebane (vises bare i delestykker) ---------------- */
   const rangeGroup = new THREE.Group();
   const rangeTiers = [];
+  const rangeFlags = [];
   (function buildRange() {
-    const wood = new THREE.MeshLambertMaterial({ color: 0xb9884f });
-    const woodLight = new THREE.MeshLambertMaterial({ color: 0xdcb67d });
+    const wood = new THREE.MeshLambertMaterial({ map: woodTexture('#b9884f', 6) });
+    const woodLight = new THREE.MeshLambertMaterial({ map: woodTexture('#dcb67d', 6) });
     const white = new THREE.MeshBasicMaterial({ color: 0xffffff });
     const add = function (mesh, x, y, z, parent) {
       mesh.position.set(x, y, z); mesh.castShadow = true; mesh.receiveShadow = true; (parent || rangeGroup).add(mesh); return mesh;
@@ -384,6 +571,19 @@
       const line = new THREE.Mesh(new THREE.PlaneGeometry(0.15, RANGE.counterZ - RANGE.tierZ0), white);
       line.rotation.x = -Math.PI / 2; line.position.set(x, 0.03, (RANGE.counterZ + RANGE.tierZ0) / 2);
       rangeGroup.add(line);
+    });
+    // Stolper med vimpler i hver ende av banen
+    [-9.6, 9.6].forEach(function (x, i) {
+      add(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.13, 5.4, 8), wood), x, 2.7, 1.5);
+      const flag = new THREE.Group();
+      flag.position.set(x, 5.0, 1.5);
+      const shape = new THREE.Shape();
+      shape.moveTo(0, 0); shape.lineTo(1.7, 0.4); shape.lineTo(0, 0.8); shape.lineTo(0, 0);
+      const cloth = new THREE.Mesh(new THREE.ShapeGeometry(shape), new THREE.MeshBasicMaterial({ color: i ? 0xffd23f : 0xe53935, side: THREE.DoubleSide }));
+      flag.add(cloth);
+      rangeGroup.add(flag);
+      rangeFlags.push(flag);
+      add(new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), new THREE.MeshPhongMaterial({ color: 0xffd23f, shininess: 100 })), x, 5.5, 1.5);
     });
     rangeGroup.visible = false;
     scene.add(rangeGroup);
@@ -421,16 +621,25 @@
   function setBubbleStyle(b, style) {
     if (b.style === style) return;
     b.style = style;
-    const s = BUBBLE_STYLES[style];
+    const st = BUBBLE_STYLES[style];
     const ctx = b.canvas.getContext('2d');
     ctx.clearRect(0, 0, 256, 128);
-    roundRect(ctx, 8, 8, 240, 112, 34);
-    ctx.fillStyle = s.fill; ctx.fill();
-    ctx.lineWidth = 9; ctx.strokeStyle = s.border; ctx.stroke();
-    ctx.fillStyle = s.text; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 4;
+    roundRect(ctx, 10, 6, 236, 96, 32);
+    ctx.fillStyle = st.fill; ctx.fill();
+    ctx.restore();
+    ctx.lineWidth = 8; ctx.strokeStyle = st.border; ctx.stroke();
+    // hale som peker ned mot sauen
+    ctx.beginPath(); ctx.moveTo(106, 98); ctx.lineTo(128, 125); ctx.lineTo(150, 98); ctx.closePath();
+    ctx.fillStyle = st.fill; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(106, 98); ctx.lineTo(128, 125); ctx.lineTo(150, 98);
+    ctx.lineWidth = 8; ctx.lineJoin = 'round'; ctx.strokeStyle = st.border; ctx.stroke();
+    ctx.fillStyle = st.fill; ctx.fillRect(112, 94, 32, 9);
+    ctx.fillStyle = st.text; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const len = b.text.length;
-    ctx.font = '900 ' + (len >= 4 ? 64 : len === 3 ? 76 : 88) + 'px "Trebuchet MS", Verdana, sans-serif';
-    ctx.fillText(b.text, 128, 68);
+    ctx.font = '900 ' + (len >= 4 ? 62 : len === 3 ? 74 : 84) + 'px "Trebuchet MS", Verdana, sans-serif';
+    ctx.fillText(b.text, 128, 56);
     b.tex.needsUpdate = true;
   }
 
@@ -438,54 +647,83 @@
   /* Sauer og appelsiner                                                 */
   /* ------------------------------------------------------------------ */
   const sheepGeo = {
-    body: new THREE.SphereGeometry(0.55, 14, 10),
-    puff: new THREE.SphereGeometry(0.3, 8, 6),
-    head: new THREE.SphereGeometry(0.24, 10, 8),
-    ear: new THREE.BoxGeometry(0.2, 0.07, 0.12),
-    eye: new THREE.SphereGeometry(0.06, 6, 5),
-    pupil: new THREE.SphereGeometry(0.03, 5, 4),
-    leg: new THREE.CylinderGeometry(0.06, 0.05, 0.5, 6)
+    body: new THREE.SphereGeometry(0.55, 16, 12),
+    puff: new THREE.SphereGeometry(1, 9, 7),
+    head: new THREE.SphereGeometry(0.24, 12, 10),
+    ear: new THREE.SphereGeometry(0.1, 8, 6),
+    eye: new THREE.SphereGeometry(0.065, 8, 6),
+    pupil: new THREE.SphereGeometry(0.04, 8, 6),
+    leg: new THREE.CylinderGeometry(0.06, 0.05, 0.42, 7),
+    hoof: new THREE.CylinderGeometry(0.065, 0.07, 0.1, 7)
   };
   const sheepMat = {
-    wool: new THREE.MeshLambertMaterial({ color: 0xf7f4ec }),
-    dark: new THREE.MeshLambertMaterial({ color: 0x3b3b40 }),
+    wools: [0xf8f5ee, 0xfffdf8, 0xede8dc].map(function (c) { return new THREE.MeshLambertMaterial({ color: c }); }),
+    dark: new THREE.MeshLambertMaterial({ color: 0x3b3438 }),
+    face: new THREE.MeshLambertMaterial({ color: 0x4b4247 }),
+    muzzle: new THREE.MeshLambertMaterial({ color: 0x6a5d63 }),
+    pink: new THREE.MeshLambertMaterial({ color: 0xe99aa6 }),
     white: new THREE.MeshLambertMaterial({ color: 0xffffff }),
-    black: new THREE.MeshBasicMaterial({ color: 0x000000 })
+    black: new THREE.MeshBasicMaterial({ color: 0x000000 }),
+    shine: new THREE.MeshBasicMaterial({ color: 0xffffff }),
+    hoof: new THREE.MeshLambertMaterial({ color: 0x2a2428 })
   };
 
   function buildSheepModel() {
     const m = new THREE.Group();
-    const body = new THREE.Mesh(sheepGeo.body, sheepMat.wool);
-    body.scale.set(0.95, 0.85, 1.3); body.position.y = 0.88; m.add(body);
-    const puffs = [[0.35, 1.05, 0.3], [-0.35, 1.05, 0.3], [0, 1.2, 0], [0.38, 1.0, -0.35], [-0.38, 1.0, -0.35], [0, 1.1, -0.55], [0, 1.1, 0.5]];
-    puffs.forEach(function (p) {
-      const pf = new THREE.Mesh(sheepGeo.puff, sheepMat.wool);
-      pf.position.set(p[0], p[1] - 0.1, p[2]); m.add(pf);
-    });
-    const head = new THREE.Mesh(sheepGeo.head, sheepMat.dark);
-    head.scale.set(0.9, 1, 1.2); head.position.set(0, 1.02, 0.78); m.add(head);
-    [-1, 1].forEach(function (s) {
+    const body = new THREE.Mesh(sheepGeo.body, sheepMat.wools[0]);
+    body.scale.set(1.0, 0.88, 1.35); body.position.y = 0.88; m.add(body);
+    // Fluffy ull: puffer fordelt rundt kroppen (gyllen vinkel)
+    const PUFFS = COARSE ? 12 : 20;   // færre ullpuffer på nettbrett (mindre å tegne)
+    for (let i = 0; i < PUFFS; i++) {
+      const a = i * 2.39996, k = (i + 0.5) / PUFFS;
+      const yy = 0.88 + (k * 2 - 1) * 0.42;
+      const rad = Math.sqrt(Math.max(0.03, 1 - Math.pow(k * 2 - 1, 2)));
+      const pf = new THREE.Mesh(sheepGeo.puff, sheepMat.wools[i % 3]);
+      pf.position.set(Math.cos(a) * 0.5 * rad, yy, Math.sin(a) * 0.72 * rad);
+      pf.scale.setScalar((COARSE ? 0.26 : 0.2) + (i % 4) * 0.025);
+      m.add(pf);
+    }
+    const tail = new THREE.Mesh(sheepGeo.puff, sheepMat.wools[1]);
+    tail.scale.setScalar(0.17); tail.position.set(0, 0.97, -0.84); m.add(tail);
+
+    // Hode med mørkt ansikt, snute, nese, ører og store øyne
+    const head = new THREE.Group();
+    head.position.set(0, 0.98, 0.64);
+    m.add(head);
+    const skull = new THREE.Mesh(sheepGeo.head, sheepMat.face);
+    skull.scale.set(0.9, 1.0, 1.25); skull.position.set(0, 0, 0.14); head.add(skull);
+    const muzzle = new THREE.Mesh(sheepGeo.head, sheepMat.muzzle);
+    muzzle.scale.set(0.55, 0.5, 0.6); muzzle.position.set(0, -0.07, 0.33); head.add(muzzle);
+    const nose = new THREE.Mesh(sheepGeo.eye, sheepMat.pink);
+    nose.scale.set(1, 0.7, 0.8); nose.position.set(0, -0.04, 0.45); head.add(nose);
+    const tuft = new THREE.Mesh(sheepGeo.puff, sheepMat.wools[1]);
+    tuft.scale.setScalar(0.13); tuft.position.set(0, 0.2, 0.08); head.add(tuft);
+    [-1, 1].forEach(function (sd) {
       const ear = new THREE.Mesh(sheepGeo.ear, sheepMat.dark);
-      ear.position.set(0.22 * s, 1.1, 0.74); ear.rotation.z = -0.4 * s; m.add(ear);
+      ear.scale.set(1.6, 0.45, 0.9); ear.position.set(0.21 * sd, 0.07, 0.03); ear.rotation.z = -0.45 * sd; head.add(ear);
+      const inner = new THREE.Mesh(sheepGeo.ear, sheepMat.pink);
+      inner.scale.set(1.0, 0.3, 0.55); inner.position.set(0.21 * sd, 0.062, 0.06); inner.rotation.z = -0.45 * sd; head.add(inner);
       const eye = new THREE.Mesh(sheepGeo.eye, sheepMat.white);
-      eye.position.set(0.11 * s, 1.08, 0.93); m.add(eye);
+      eye.position.set(0.105 * sd, 0.07, 0.36); head.add(eye);
       const pupil = new THREE.Mesh(sheepGeo.pupil, sheepMat.black);
-      pupil.position.set(0.11 * s, 1.08, 0.98); m.add(pupil);
+      pupil.position.set(0.105 * sd, 0.07, 0.405); head.add(pupil);
+      const shine = new THREE.Mesh(sheepGeo.pupil, sheepMat.shine);
+      shine.scale.setScalar(0.4); shine.position.set(0.118 * sd, 0.098, 0.435); head.add(shine);
     });
-    const tail = new THREE.Mesh(sheepGeo.puff, sheepMat.wool);
-    tail.scale.setScalar(0.45); tail.position.set(0, 1.0, -0.78); m.add(tail);
 
     const legs = [];
-    [[-0.28, 0.4], [0.28, 0.4], [-0.28, -0.4], [0.28, -0.4]].forEach(function (p) {
+    [[-0.3, 0.45], [0.3, 0.45], [-0.3, -0.45], [0.3, -0.45]].forEach(function (p) {
       const pivot = new THREE.Group();
-      pivot.position.set(p[0], 0.55, p[1]);
+      pivot.position.set(p[0], 0.52, p[1]);
       const leg = new THREE.Mesh(sheepGeo.leg, sheepMat.dark);
-      leg.position.y = -0.25; pivot.add(leg);
+      leg.position.y = -0.21; pivot.add(leg);
+      const hoof = new THREE.Mesh(sheepGeo.hoof, sheepMat.hoof);
+      hoof.position.y = -0.44; pivot.add(hoof);
       m.add(pivot); legs.push(pivot);
     });
     m.traverse(function (o) { if (o.isMesh) o.castShadow = true; });
     m.scale.setScalar(1.15);
-    return { model: m, legs: legs };
+    return { model: m, legs: legs, head: head };
   }
 
   const orangeTex = canvasTex(128, 128, function (ctx, w, h) {
@@ -510,7 +748,7 @@
     ring: new THREE.TorusGeometry(0.7, 0.045, 8, 28)
   };
   const orangeMat = {
-    fruit: new THREE.MeshPhongMaterial({ map: orangeTex, shininess: 30 }),
+    fruit: new THREE.MeshPhongMaterial({ map: orangeTex, shininess: 55, specular: 0x886644 }),
     fruitShot: new THREE.MeshPhongMaterial({ map: orangeShotTex, shininess: 60 }),
     leaf: new THREE.MeshLambertMaterial({ color: 0x3fae3a }),
     stump: new THREE.MeshLambertMaterial({ color: 0x7a5230 }),
@@ -568,7 +806,7 @@
     group.add(bubble.sprite);
     group.position.set(spot.x, 0, spot.z);
     const e = {
-      type: 'sheep', value: value, correct: correct, group: group, model: parts.model, legs: parts.legs,
+      type: 'sheep', value: value, correct: correct, group: group, model: parts.model, legs: parts.legs, head: parts.head,
       bubble: bubble, state: 'idle', t: 0, spawnT: -Math.random() * 0.3, heading: rr(0, 6.28),
       speed: rr(0.9, 1.4), target: null, waitT: rr(0, 2), phase: Math.random() * 6, tried: false,
       shakeT: 0, leaveT: 0, scale: 0, stuckT: 0
@@ -790,6 +1028,11 @@
         e.legs[i].rotation.x += (target - e.legs[i].rotation.x) * Math.min(1, 14 * dt);
       }
       m.position.y = walking ? Math.abs(Math.sin(e.phase)) * 0.05 : 0;
+      // Hodet: beiter når den står stille, nikker lett når den går
+      if (e.head) {
+        const tgt = (e.waitT > 0 && Math.sin(e.t * 0.9 + e.phase) > 0.1) ? 0.7 : (walking ? Math.sin(e.phase * 0.5) * 0.06 : 0);
+        e.head.rotation.x += (tgt - e.head.rotation.x) * Math.min(1, 6 * dt);
+      }
     }
 
     // Spawn-animasjon
@@ -1990,7 +2233,8 @@
       const s = 1 + targetPulse * 0.12 + (hasSel ? Math.sin(performance.now() / 160) * 0.025 : 0);
       targetBoard.scale.setScalar(s);
     }
-    clouds.forEach(function (c) { c.position.x += dt * 0.8; if (c.position.x > 130) c.position.x = -130; });
+    clouds.forEach(function (c) { c.position.x += dt * 0.8; if (c.position.x > 140) c.position.x = -140; });
+    animateDecor(dt);
   }
 
   /* Meny: oppgavetyper og våpen + sauer i bakgrunnen */
@@ -2008,6 +2252,13 @@
     get score() { return score; },
     get mistakes() { return mistakes; },
     get results() { return results; },
+    measure: function (n) {
+      renderer.info.reset(); renderer.clear(); renderer.render(scene, camera);
+      const info = { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles };
+      const t0 = performance.now(); for (let i = 0; i < (n || 20); i++) { renderer.clear(); renderer.render(scene, camera); } renderer.getContext().finish();
+      info.msPerFrame = (performance.now() - t0) / (n || 20);
+      return info;
+    },
     get blocks() { return blockSummaries; },
     continueAfterBlock: continueAfterBlock,
     get tasks() { return tasks; },

@@ -47,6 +47,9 @@ Trykk **Esc** (PC) eller **⏸** (berøring) og velg **🏠 Meny**. Pausemenyen 
 WASD gå, mus sikt, klikk skyt, mellomrom hopp, Q/E bytt våpen, M lyd av/på, Esc/P pause.
 Hvis musen ikke kan låses: piltaster sikter, F skyter.
 
+## Bilder
+- `img/leo-ansikt.png` (1024×1024) og `img/leo-ansikt-512.png`: tegneseriefigur av Leo med gjennomsiktig bakgrunn. `img/leo-ansikt.svg` er kilden (vektor).
+
 ## Filer
 - `js/math.js` – oppgavegenerator, tidsgrenser og poengformel
 - `js/game.js` – 3D-verden, sauer, skytebane, skyting, spillflyt

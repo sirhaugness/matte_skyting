@@ -110,7 +110,7 @@
     return 'rgb(37,164,49)';
   }
 
-  let barAnim = 0;
+  let barAnim = 0, barTimer = 0;
   function animateBar(finalScore, max) {
     const pin = $('sbPin'), num = $('sbNum'), emo = $('sbEmoji');
     const pct = Math.max(0, Math.min(1, finalScore / max));
@@ -118,6 +118,17 @@
     pin.style.left = '0%'; num.textContent = '0'; emo.textContent = LEVELS[0].emoji;
     $('blockVerdict').textContent = '';
     const dur = 1500, t0 = performance.now();
+    // Sikkerhetsnett: ender alltid i riktig sluttstilling, selv om animasjonen stopper (f.eks. fanen i bakgrunnen)
+    function settle() {
+      cancelAnimationFrame(barAnim);
+      const lv = levelFor(pct);
+      pin.style.left = (pct * 100) + '%';
+      num.textContent = String(finalScore);
+      emo.textContent = lv.emoji;
+      $('blockVerdict').textContent = lv.emoji + ' ' + lv.label;
+    }
+    clearTimeout(barTimer);
+    barTimer = setTimeout(settle, dur + 400);
     function tick(now) {
       const k = Math.min(1, (now - t0) / dur);
       const e = 1 - Math.pow(1 - k, 3);                       // ease-out
